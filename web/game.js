@@ -580,14 +580,14 @@ class EclipseMobileGame {
       const group = new THREE.Group();
       group.position.copy(tile.worldPos);
 
-      const spriteTex = this.loadPixelTex(`./assets/sprites/${cls.sprite}.png`);
+      const spriteTex = this.loadPixelTex(`./assets/sprites/${cls.sprite}.png?v=hd2d3`);
       spriteTex.repeat.set(0.25, 1);
       spriteTex.offset.set(0, 0);
       const spriteMat = new THREE.SpriteMaterial({ map: spriteTex, transparent: true, alphaTest: 0.1 });
       const sprite = new THREE.Sprite(spriteMat);
-      sprite.scale.set(1.38, 1.38, 1);
-      sprite.position.set(0, 0.69, 0);
-      if (uCfg.team === "enemy") sprite.scale.x = -1.38;
+      sprite.scale.set(1.54, 1.54, 1);
+      sprite.position.set(0, 0.76, 0);
+      if (uCfg.team === "enemy") sprite.scale.x = -1.54;
       group.add(sprite);
 
       // Generous invisible touch hitbox for fat-finger friendly tapping!
@@ -1060,7 +1060,7 @@ class EclipseMobileGame {
 
     const maxHp = this.getStat(unit, "hp");
     const maxMp = this.getStat(unit, "mp");
-    document.getElementById("unit-portrait").src = `./assets/portraits/${unit.spriteKey}.png`;
+    document.getElementById("unit-portrait").src = `./assets/portraits/${unit.spriteKey}.png?v=hd2d3`;
     document.getElementById("unit-name").textContent = unit.name;
     document.getElementById("unit-class").textContent = unit.classNameZh;
     document.getElementById("hp-bar-fill").style.width = `${Math.round((unit.hp / maxHp) * 100)}%`;
@@ -1358,8 +1358,8 @@ class EclipseMobileGame {
     unit.busyAnim = true;
     for (const [nx, ny] of path) {
       const targetPos = this.tileMap.get(keyOf(nx, ny)).worldPos;
-      if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.38;
-      else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.38;
+      if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.54;
+      else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.54;
       unit.spriteTex.offset.x = 0.25;
       this.audio.playSfx("combat_step");
 
@@ -1409,8 +1409,8 @@ class EclipseMobileGame {
 
   async playAttackAnim(unit, targetPos) {
     unit.busyAnim = true;
-    if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.38;
-    else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.38;
+    if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.54;
+    else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.54;
     unit.spriteTex.offset.x = 0.5;
 
     const orig = unit.group.position.clone();
@@ -1766,7 +1766,7 @@ class EclipseMobileGame {
 
     const pImg = document.getElementById("dialogue-portrait");
     if (line.portrait) {
-      pImg.src = `./assets/portraits/${line.portrait}.png`;
+      pImg.src = `./assets/portraits/${line.portrait}.png?v=hd2d3`;
       pImg.classList.remove("hidden");
     } else {
       pImg.classList.add("hidden");
