@@ -1,0 +1,98 @@
+{
+  "paladin": {
+    "id": "paladin",
+    "name": "聖殿騎士",
+    "element": "light",
+    "sprite": "hero_paladin",
+    "description": "白銀聖約國的精銳前排騎士，擅長聖光劍技與守護陣線。",
+    "base_stats": {"hp": 115, "mp": 35, "atk": 26, "mag": 14, "def": 18, "res": 13, "spd": 11, "crit": 10},
+    "move": 4,
+    "jump": 2,
+    "attack_range": 1,
+    "skills": ["holy_slash", "aegis_vow", "radiant_judgment"]
+  },
+  "priestess": {
+    "id": "priestess",
+    "name": "晨曦祭司",
+    "element": "light",
+    "sprite": "priestess_light",
+    "description": "侍奉聖陽索爾的治癒與審判祭司，能治療隊友並降下聖光柱。",
+    "base_stats": {"hp": 84, "mp": 65, "atk": 11, "mag": 28, "def": 10, "res": 20, "spd": 12, "crit": 8},
+    "move": 4,
+    "jump": 2,
+    "attack_range": 2,
+    "skills": ["dawn_heal", "radiant_pillar", "blessing_halo"]
+  },
+  "shadow_blade": {
+    "id": "shadow_blade",
+    "name": "影刃刺客",
+    "element": "dark",
+    "sprite": "shadow_blade",
+    "description": "穿梭於高地與陰影的暗影刺客，擁有極高跳躍力與致命暴擊。",
+    "base_stats": {"hp": 90, "mp": 40, "atk": 29, "mag": 12, "def": 11, "res": 12, "spd": 17, "crit": 26},
+    "move": 5,
+    "jump": 3,
+    "attack_range": 1,
+    "skills": ["shadow_step", "eclipse_fang", "smoke_veil"]
+  },
+  "arcane_mage": {
+    "id": "arcane_mage",
+    "name": "星詠魔導士",
+    "element": "neutral",
+    "sprite": "arcane_mage",
+    "description": "觀星塔的星辰學者，能召喚大範圍星隕與冰霜術式控場。",
+    "base_stats": {"hp": 78, "mp": 72, "atk": 9, "mag": 32, "def": 8, "res": 19, "spd": 13, "crit": 12},
+    "move": 4,
+    "jump": 2,
+    "attack_range": 3,
+    "skills": ["starfall_meteor", "frost_bind", "astral_bolt"]
+  },
+  "dark_knight": {
+    "id": "dark_knight",
+    "name": "黑曜騎士",
+    "element": "dark",
+    "sprite": "dark_knight",
+    "description": "揮舞蝕月巨劍的重裝暗騎士，能汲取敵人生命並釋放暗影震波。",
+    "base_stats": {"hp": 145, "mp": 45, "atk": 31, "mag": 18, "def": 20, "res": 14, "spd": 10, "crit": 14},
+    "move": 4,
+    "jump": 2,
+    "attack_range": 1,
+    "skills": ["eclipse_cleave", "abyss_drain", "dark_nova"]
+  },
+  "dark_soldier": {
+    "id": "dark_soldier",
+    "name": "蝕影步兵",
+    "element": "dark",
+    "sprite": "dark_soldier",
+    "description": "蝕影騎士團的前鋒步兵，擅長正面推進與圍攻。",
+    "base_stats": {"hp": 88, "mp": 20, "atk": 22, "mag": 8, "def": 14, "res": 9, "spd": 10, "crit": 8},
+    "move": 4,
+    "jump": 2,
+    "attack_range": 1,
+    "skills": ["heavy_strike"]
+  },
+  "dark_archer": {
+    "id": "dark_archer",
+    "name": "幽影弓手",
+    "element": "dark",
+    "sprite": "dark_archer",
+    "description": "佔據高地進行遠程壓制的暗影弓箭手。",
+    "base_stats": {"hp": 74, "mp": 25, "atk": 23, "mag": 10, "def": 10, "res": 11, "spd": 14, "crit": 16},
+    "move": 4,
+    "jump": 2,
+    "attack_range": 4,
+    "skills": ["shadow_arrow"]
+  },
+  "dark_mage": {
+    "id": "dark_mage",
+    "name": "暗月術士",
+    "element": "dark",
+    "sprite": "dark_mage",
+    "description": "操縱蝕月暗能量的法師，能施放範圍暗影法術。",
+    "base_stats": {"hp": 72, "mp": 55, "atk": 10, "mag": 27, "def": 8, "res": 17, "spd": 11, "crit": 10},
+    "move": 4,
+    "jump": 2,
+    "attack_range": 3,
+    "skills": ["dark_nova", "abyss_drain"]
+  }
+}

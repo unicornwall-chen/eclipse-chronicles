@@ -1,0 +1,101 @@
+{
+  "dawn_blade": {
+    "id": "dawn_blade",
+    "name": "晨曦聖劍",
+    "slot": "weapon",
+    "rarity": "rare",
+    "element": "light",
+    "bonuses": {"atk": 9, "mag": 4, "crit": 5},
+    "description": "白銀教廷賜予邊境騎士的聖銀長劍，劍身微泛暖金光輝。"
+  },
+  "radiant_staff": {
+    "id": "radiant_staff",
+    "name": "聖陽祈禱杖",
+    "slot": "weapon",
+    "rarity": "rare",
+    "element": "light",
+    "bonuses": {"mag": 10, "mp": 15, "res": 4},
+    "description": "鑲嵌晨曦水晶的神官法杖，增強治癒與光系法術威力。"
+  },
+  "night_daggers": {
+    "id": "night_daggers",
+    "name": "夜影雙刃",
+    "slot": "weapon",
+    "rarity": "rare",
+    "element": "dark",
+    "bonuses": {"atk": 10, "spd": 4, "crit": 12},
+    "description": "幽幕之都鍛造的黑鋼雙匕，極輕且易於命中要害。"
+  },
+  "astral_codex": {
+    "id": "astral_codex",
+    "name": "星詠法典",
+    "slot": "weapon",
+    "rarity": "rare",
+    "element": "neutral",
+    "bonuses": {"mag": 12, "mp": 20, "crit": 6},
+    "description": "記載古代雙日星圖的魔導典籍，大幅提升星辰魔法威力。"
+  },
+  "obsidian_greatsword": {
+    "id": "obsidian_greatsword",
+    "name": "黑曜蝕月巨劍",
+    "slot": "weapon",
+    "rarity": "epic",
+    "element": "dark",
+    "bonuses": {"atk": 14, "hp": 15, "crit": 8},
+    "description": "凱爾文所持的暗黑大劍，揮舞時會拖曳深紫蝕光。"
+  },
+  "silver_plate": {
+    "id": "silver_plate",
+    "name": "白銀誓約胸甲",
+    "slot": "armor",
+    "rarity": "uncommon",
+    "element": "light",
+    "bonuses": {"hp": 20, "def": 7, "res": 3},
+    "description": "兼顧機動與防禦的精工銀甲。"
+  },
+  "shadow_cloak": {
+    "id": "shadow_cloak",
+    "name": "影織夜行斗篷",
+    "slot": "armor",
+    "rarity": "uncommon",
+    "element": "dark",
+    "bonuses": {"hp": 10, "def": 4, "res": 6, "spd": 3},
+    "description": "融入暗影魔絲編織的輕甲斗篷，利於攀爬與迴避。"
+  },
+  "star_robe": {
+    "id": "star_robe",
+    "name": "星紋魔導袍",
+    "slot": "armor",
+    "rarity": "uncommon",
+    "element": "neutral",
+    "bonuses": {"hp": 12, "def": 3, "res": 9, "mp": 10},
+    "description": "觀星塔學者專屬長袍，能抵禦強烈的元素衝擊。"
+  },
+  "wing_boots": {
+    "id": "wing_boots",
+    "name": "疾風羽靴",
+    "slot": "accessory",
+    "rarity": "rare",
+    "element": "neutral",
+    "bonuses": {"move": 1, "jump": 1, "spd": 3},
+    "description": "附有風之祝禱的長靴，移動力 +1、跳躍力 +1。"
+  },
+  "sun_crest": {
+    "id": "sun_crest",
+    "name": "聖陽紋章",
+    "slot": "accessory",
+    "rarity": "rare",
+    "element": "light",
+    "bonuses": {"atk": 5, "mag": 5, "hp": 15},
+    "description": "散發微溫的古代太陽徽記，全面強化攻防能力。"
+  },
+  "eclipse_ring": {
+    "id": "eclipse_ring",
+    "name": "交蝕指環",
+    "slot": "accessory",
+    "rarity": "epic",
+    "element": "dark",
+    "bonuses": {"crit": 15, "atk": 6, "mag": 6},
+    "description": "刻印雙日交蝕的神秘戒指，大幅提升致命一擊機率。"
+  }
+}
