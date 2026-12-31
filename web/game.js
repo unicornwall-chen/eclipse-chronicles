@@ -601,10 +601,24 @@ class EclipseMobileGame {
       const ringColor = uCfg.team === "player" ? 0x45b8ff : (uCfg.is_boss ? 0xff2f6d : 0xd045c4);
       const ring = new THREE.Mesh(
         new THREE.CylinderGeometry(0.37, 0.37, 0.03, 18),
-        new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.8 })
+        new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.78 })
       );
       ring.position.y = 0.02;
       group.add(ring);
+
+      // 3D Directional Facing Chevron at unit feet (clearly shows exact N/S/E/W facing)
+      const facingGroup = new THREE.Group();
+      facingGroup.position.y = 0.045;
+      const chevron = new THREE.Mesh(
+        new THREE.ConeGeometry(0.12, 0.22, 3),
+        new THREE.MeshBasicMaterial({ color: uCfg.team === "player" ? 0xffe970 : 0xff6e92 })
+      );
+      chevron.rotation.x = Math.PI / 2;
+      chevron.position.z = 0.44;
+      facingGroup.add(chevron);
+      const initFacing = new THREE.Vector3(uCfg.team === "player" ? 1 : -1, 0, 0);
+      facingGroup.rotation.y = Math.atan2(initFacing.x, initFacing.z);
+      group.add(facingGroup);
 
       const hpCanvas = document.createElement("canvas");
       hpCanvas.width = 64;
@@ -628,21 +642,44 @@ class EclipseMobileGame {
         tempBuffs: {},
         gx: uCfg.x,
         gy: uCfg.y,
+        facingDir: initFacing,
         preMovePos: null,
+        preMoveFacing: null,
         alive: true,
         hasMoved: false,
         hasActed: false,
         animTimer: Math.random() * 0.4,
         animFrame: 0,
         busyAnim: false,
-        group, sprite, spriteTex, spriteMat, hpCanvas, hpTex, hitbox
+        group, sprite, spriteTex, spriteMat, facingGroup, hpCanvas, hpTex, hitbox
       };
       hitbox.userData = { unit };
 
       unit.hp = this.getStat(unit, "hp");
       unit.mp = this.getStat(unit, "mp");
       this.redrawHpBar(unit);
+      this.updateUnitSpriteFlip(unit);
       this.units.push(unit);
+    }
+  }
+
+  setUnitFacing(unit, dx, dz) {
+    if (Math.abs(dx) < 0.001 && Math.abs(dz) < 0.001) return;
+    unit.facingDir.set(dx, 0, dz).normalize();
+    if (unit.facingGroup) {
+      unit.facingGroup.rotation.y = Math.atan2(unit.facingDir.x, unit.facingDir.z);
+    }
+    this.updateUnitSpriteFlip(unit);
+  }
+
+  updateUnitSpriteFlip(unit) {
+    if (!unit?.facingDir || !unit?.sprite) return;
+    // Camera screen-right vector on XZ plane
+    const camRightX = Math.cos(this.camYaw);
+    const camRightZ = -Math.sin(this.camYaw);
+    const dot = unit.facingDir.x * camRightX + unit.facingDir.z * camRightZ;
+    if (Math.abs(dot) > 0.05) {
+      unit.sprite.scale.x = dot >= 0 ? 1.54 : -1.54;
     }
   }
 
@@ -1240,8 +1277,12 @@ class EclipseMobileGame {
     u.gx = ox;
     u.gy = oy;
     u.group.position.copy(tile.worldPos);
+    if (u.preMoveFacing) {
+      this.setUnitFacing(u, u.preMoveFacing[0], u.preMoveFacing[1]);
+    }
     u.hasMoved = false;
     u.preMovePos = null;
+    u.preMoveFacing = null;
     this.selectUnit(u, true);
   }
 
@@ -1358,8 +1399,7 @@ class EclipseMobileGame {
     unit.busyAnim = true;
     for (const [nx, ny] of path) {
       const targetPos = this.tileMap.get(keyOf(nx, ny)).worldPos;
-      if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.54;
-      else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.54;
+      this.setUnitFacing(unit, targetPos.x - unit.group.position.x, targetPos.z - unit.group.position.z);
       unit.spriteTex.offset.x = 0.25;
       this.audio.playSfx("combat_step");
 
@@ -1387,6 +1427,7 @@ class EclipseMobileGame {
     this.mode = "BUSY";
     this.clearHighlights();
     unit.preMovePos = [unit.gx, unit.gy];
+    unit.preMoveFacing = [unit.facingDir.x, unit.facingDir.z];
     const path = this.reconstructPath(this.reachableCache.cameFrom, keyOf(gx, gy));
     await this.animateMoveAlongPath(unit, path);
     unit.hasMoved = true;
@@ -1409,8 +1450,7 @@ class EclipseMobileGame {
 
   async playAttackAnim(unit, targetPos) {
     unit.busyAnim = true;
-    if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.54;
-    else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.54;
+    this.setUnitFacing(unit, targetPos.x - unit.group.position.x, targetPos.z - unit.group.position.z);
     unit.spriteTex.offset.x = 0.5;
 
     const orig = unit.group.position.clone();
@@ -1865,7 +1905,9 @@ class EclipseMobileGame {
     }
 
     for (const u of this.units) {
-      if (!u.alive || u.busyAnim) continue;
+      if (!u.alive) continue;
+      this.updateUnitSpriteFlip(u);
+      if (u.busyAnim) continue;
       u.animTimer += dt;
       if (u.animTimer >= 0.42) {
         u.animTimer = 0;

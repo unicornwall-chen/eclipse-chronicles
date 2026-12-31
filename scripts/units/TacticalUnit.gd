@@ -131,8 +131,62 @@ func _build_visuals(sprite_key: String) -> void:
 	add_child(_hp_fill)
 
 
+var facing_dir: Vector3 = Vector3.RIGHT
+var _facing_pivot: Node3D
+
+
+func _ensure_facing_indicator() -> void:
+	if _facing_pivot != null:
+		return
+	_facing_pivot = Node3D.new()
+	_facing_pivot.position.y = 0.045
+	var arrow := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(0.22, 0.22, 0.06)
+	arrow.mesh = prism
+	arrow.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	arrow.position = Vector3(0.0, 0.0, 0.44)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.91, 0.44) if team == "player" else Color(1.0, 0.43, 0.57)
+	arrow.material_override = mat
+	_facing_pivot.add_child(arrow)
+	add_child(_facing_pivot)
+	set_facing(Vector3.RIGHT if team == "player" else Vector3.LEFT)
+
+
+func set_facing(dir: Vector3) -> void:
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 0.0001:
+		return
+	facing_dir = flat.normalized()
+	if _facing_pivot != null:
+		_facing_pivot.rotation.y = atan2(facing_dir.x, facing_dir.z)
+	_update_facing_flip()
+
+
+func _update_facing_flip() -> void:
+	if _sprite == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		_sprite.flip_h = facing_dir.x < 0.0
+		return
+	var cam_right := cam.global_transform.basis.x
+	cam_right.y = 0.0
+	if cam_right.length_squared() > 0.0001:
+		cam_right = cam_right.normalized()
+		var dot := facing_dir.dot(cam_right)
+		if abs(dot) > 0.05:
+			_sprite.flip_h = dot < 0.0
+
+
 func _process(delta: float) -> void:
-	if not is_alive or _is_animating_action or _sprite == null:
+	if not is_alive or _sprite == null:
+		return
+	_ensure_facing_indicator()
+	_update_facing_flip()
+	if _is_animating_action:
 		return
 	_anim_timer += delta
 	if _anim_timer >= 0.42:
@@ -195,10 +249,7 @@ func move_along_path(path: Array[Vector2i], grid: GridManager) -> void:
 	_is_animating_action = true
 	for step in path:
 		var target_world: Vector3 = grid.grid_to_world(step)
-		if target_world.x < position.x:
-			_sprite.flip_h = true
-		elif target_world.x > position.x:
-			_sprite.flip_h = false
+		set_facing(target_world - position)
 		_sprite.frame = 1
 
 		var start_pos: Vector3 = position
@@ -214,10 +265,7 @@ func move_along_path(path: Array[Vector2i], grid: GridManager) -> void:
 
 func play_attack_anim(target_world: Vector3) -> void:
 	_is_animating_action = true
-	if target_world.x < position.x:
-		_sprite.flip_h = true
-	elif target_world.x > position.x:
-		_sprite.flip_h = false
+	set_facing(target_world - position)
 
 	_sprite.frame = 2
 	var origin: Vector3 = position
