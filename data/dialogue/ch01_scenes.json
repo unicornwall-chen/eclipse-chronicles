@@ -87,13 +87,13 @@
     "ch01_fortress_siege_opening": [
       {
         "speaker": "加雷斯（龍槍衛士）",
-        "portrait": "hero_paladin",
+        "portrait": "dragon_lancer",
         "alignment": "light",
         "text": "萊恩隊長！龍槍部隊與聖弓遊俠莉亞前來報到！南側側橋就交給我們突破！"
       },
       {
         "speaker": "莉亞（聖弓遊俠）",
-        "portrait": "dark_archer",
+        "portrait": "holy_ranger",
         "alignment": "light",
         "text": "這座要塞高低差極大、戰線寬廣。我會佔領高處壓制敵方高塔的暗弓與暗月祭司，六人小隊全員出擊！"
       }

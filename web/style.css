@@ -115,6 +115,21 @@ html, body {
 .badge-player { background: rgba(56, 152, 255, 0.28); border: 1px solid #6ec1ff; color: #9ed7ff; }
 .badge-enemy { background: rgba(225, 58, 112, 0.3); border: 1px solid #ff6b98; color: #ff9ebb; }
 
+.btn-mute {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 13px;
+  background: rgba(46, 38, 76, 0.9);
+  border: 1px solid rgba(235, 196, 108, 0.5);
+  border-radius: 6px;
+  color: #ffe89e;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .btn-end-turn {
   height: 28px;
   padding: 0 9px;

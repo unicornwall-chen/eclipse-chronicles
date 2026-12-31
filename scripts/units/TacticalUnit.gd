@@ -76,7 +76,7 @@ func _build_visuals(sprite_key: String) -> void:
 	_sprite.hframes = 4
 	_sprite.vframes = 1
 	_sprite.frame = 0
-	_sprite.pixel_size = 0.022
+	_sprite.pixel_size = 0.011
 	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD

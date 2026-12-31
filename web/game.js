@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { EclipseAudioManager } from "./audio.js";
 
 const TILE_SIZE = 1.0;
 const ELEV_STEP = 0.45;
@@ -24,6 +25,7 @@ const keyOf = (x, y) => `${x},${y}`;
 
 class EclipseMobileGame {
   constructor() {
+    this.audio = new EclipseAudioManager();
     this.stages = [];
     this.classes = {};
     this.skills = {};
@@ -39,11 +41,17 @@ class EclipseMobileGame {
     this.pointer = new THREE.Vector2();
     this.texLoader = new THREE.TextureLoader();
 
+    this.ambientLight = null;
+    this.sunLight = null;
+    this.rimLight = null;
+
+    this.backdropGroup = new THREE.Group();
     this.worldGroup = new THREE.Group();
     this.pathPreviewGroup = new THREE.Group();
     this.aoePreviewGroup = new THREE.Group();
     this.cursorGroup = new THREE.Group();
     this.selectedRing = null;
+    this.ambientParticles = null;
 
     this.camPivot = new THREE.Vector3(4, 1.0, 3);
     this.targetCamPivot = new THREE.Vector3(4, 1.0, 3);
@@ -124,23 +132,24 @@ class EclipseMobileGame {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
 
-    const ambient = new THREE.AmbientLight(0x948cb8, 1.05);
-    this.scene.add(ambient);
+    this.ambientLight = new THREE.AmbientLight(0x948cb8, 1.05);
+    this.scene.add(this.ambientLight);
 
-    const sun = new THREE.DirectionalLight(0xffe0a3, 1.5);
-    sun.position.set(-12, 20, 14);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -20;
-    sun.shadow.camera.right = 20;
-    sun.shadow.camera.top = 20;
-    sun.shadow.camera.bottom = -20;
-    this.scene.add(sun);
+    this.sunLight = new THREE.DirectionalLight(0xffe0a3, 1.5);
+    this.sunLight.position.set(-12, 20, 14);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.camera.left = -22;
+    this.sunLight.shadow.camera.right = 22;
+    this.sunLight.shadow.camera.top = 22;
+    this.sunLight.shadow.camera.bottom = -22;
+    this.scene.add(this.sunLight);
 
-    const rim = new THREE.DirectionalLight(0x9b52eb, 0.72);
-    rim.position.set(18, 12, -10);
-    this.scene.add(rim);
+    this.rimLight = new THREE.DirectionalLight(0x9b52eb, 0.72);
+    this.rimLight.position.set(18, 12, -10);
+    this.scene.add(this.rimLight);
 
+    this.scene.add(this.backdropGroup);
     this.scene.add(this.worldGroup);
     this.scene.add(this.pathPreviewGroup);
     this.scene.add(this.aoePreviewGroup);
@@ -224,6 +233,10 @@ class EclipseMobileGame {
     while (this.worldGroup.children.length > 0) {
       this.worldGroup.remove(this.worldGroup.children[0]);
     }
+    while (this.backdropGroup.children.length > 0) {
+      this.backdropGroup.remove(this.backdropGroup.children[0]);
+    }
+    this.ambientParticles = null;
     this.clearPathPreview();
     this.clearAoePreview();
     this.clearPendingAction();
@@ -266,11 +279,163 @@ class EclipseMobileGame {
     return tex;
   }
 
+  buildAtmosphereAndBackdrop() {
+    const weather = this.mapData.weather || "dusk";
+    const cx = (this.mapData.width - 1) * 0.5;
+    const cz = (this.mapData.height - 1) * 0.5;
+
+    // 1. Dynamic Stage Lighting & Fog
+    if (weather === "day") {
+      this.scene.fog = new THREE.FogExp2(0x88b09c, 0.011);
+      this.ambientLight.color.setHex(0xd4e2c8);
+      this.ambientLight.intensity = 1.15;
+      this.sunLight.color.setHex(0xfff0be);
+      this.sunLight.intensity = 1.7;
+      this.rimLight.color.setHex(0x78c2ff);
+      this.rimLight.intensity = 0.55;
+    } else if (weather === "eclipse") {
+      this.scene.fog = new THREE.FogExp2(0x1b102d, 0.016);
+      this.ambientLight.color.setHex(0x7b6aa0);
+      this.ambientLight.intensity = 0.95;
+      this.sunLight.color.setHex(0xffd27a);
+      this.sunLight.intensity = 1.3;
+      this.rimLight.color.setHex(0xb848ff);
+      this.rimLight.intensity = 1.05;
+    } else {
+      // dusk (Dawn Bridge)
+      this.scene.fog = new THREE.FogExp2(0x2a1d3e, 0.015);
+      this.ambientLight.color.setHex(0xa892be);
+      this.ambientLight.intensity = 1.02;
+      this.sunLight.color.setHex(0xffba70);
+      this.sunLight.intensity = 1.55;
+      this.rimLight.color.setHex(0x9b46e8);
+      this.rimLight.intensity = 0.85;
+    }
+
+    // 2. Hand-Painted Gradient Sky Dome
+    const skyCanvas = document.createElement("canvas");
+    skyCanvas.width = 512;
+    skyCanvas.height = 256;
+    const sctx = skyCanvas.getContext("2d");
+    const grad = sctx.createLinearGradient(0, 0, 0, 256);
+    if (weather === "day") {
+      grad.addColorStop(0.0, "#3b76b8");
+      grad.addColorStop(0.45, "#8ec5d6");
+      grad.addColorStop(0.75, "#f7e5b4");
+      grad.addColorStop(1.0, "#608866");
+    } else if (weather === "eclipse") {
+      grad.addColorStop(0.0, "#0b0618");
+      grad.addColorStop(0.45, "#23123d");
+      grad.addColorStop(0.74, "#4a205c");
+      grad.addColorStop(1.0, "#180d26");
+    } else {
+      grad.addColorStop(0.0, "#1c1738");
+      grad.addColorStop(0.42, "#54346b");
+      grad.addColorStop(0.68, "#d47c52");
+      grad.addColorStop(0.84, "#f4b978");
+      grad.addColorStop(1.0, "#241936");
+    }
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 512, 256);
+
+    // Subtle stars on dusk & eclipse skies
+    if (weather !== "day") {
+      sctx.fillStyle = "rgba(255, 248, 220, 0.72)";
+      for (let i = 0; i < 90; i++) {
+        const sx = (i * 73) % 512;
+        const sy = (i * 37) % 120;
+        const r = (i % 3 === 0) ? 1.6 : 1.0;
+        sctx.beginPath();
+        sctx.arc(sx, sy, r, 0, Math.PI * 2);
+        sctx.fill();
+      }
+    }
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.colorSpace = THREE.SRGBColorSpace;
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(62, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    skyDome.position.set(cx, 0, cz);
+    this.backdropGroup.add(skyDome);
+
+    // 3. Dramatic 3D Solar Eclipse Halo for Fortress Stage (and Sun Orb for Day/Dusk)
+    if (weather === "eclipse") {
+      const eclipseGrp = new THREE.Group();
+      eclipseGrp.position.set(cx + 12, 19, cz - 26);
+      const corona = new THREE.Mesh(
+        new THREE.RingGeometry(2.65, 3.65, 40),
+        new THREE.MeshBasicMaterial({ color: 0xffd564, side: THREE.DoubleSide, transparent: true, opacity: 0.92, fog: false })
+      );
+      const outerGlow = new THREE.Mesh(
+        new THREE.RingGeometry(3.4, 5.4, 40),
+        new THREE.MeshBasicMaterial({ color: 0xb84dff, side: THREE.DoubleSide, transparent: true, opacity: 0.35, fog: false })
+      );
+      const darkSun = new THREE.Mesh(
+        new THREE.CircleGeometry(2.68, 40),
+        new THREE.MeshBasicMaterial({ color: 0x090512, side: THREE.DoubleSide, fog: false })
+      );
+      eclipseGrp.add(outerGlow, corona, darkSun);
+      eclipseGrp.lookAt(cx, 2, cz);
+      this.backdropGroup.add(eclipseGrp);
+    } else if (weather === "dusk") {
+      const duskSun = new THREE.Mesh(
+        new THREE.CircleGeometry(3.2, 32),
+        new THREE.MeshBasicMaterial({ color: 0xffcf7a, transparent: true, opacity: 0.78, fog: false })
+      );
+      duskSun.position.set(cx - 24, 12, cz - 22);
+      duskSun.lookAt(cx, 2, cz);
+      this.backdropGroup.add(duskSun);
+    }
+
+    // 4. Misty Surrounding Valley / River Sea Floor below the diorama island
+    const baseColor = weather === "day" ? 0x3b6952 : weather === "eclipse" ? 0x160e26 : 0x1d2b44;
+    const basePlane = new THREE.Mesh(
+      new THREE.CircleGeometry(56, 32),
+      new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.95 })
+    );
+    basePlane.rotation.x = -Math.PI / 2;
+    basePlane.position.set(cx, -0.32, cz);
+    basePlane.receiveShadow = true;
+    this.backdropGroup.add(basePlane);
+
+    // 5. Floating Atmospheric Light / Eclipse Motes
+    const pCount = 70;
+    const positions = new Float32Array(pCount * 3);
+    const colors = new Float32Array(pCount * 3);
+    const cGold = new THREE.Color(0xffe484);
+    const cViolet = new THREE.Color(0xc25cff);
+    const cMint = new THREE.Color(0xc8ffbe);
+    for (let i = 0; i < pCount; i++) {
+      positions[i * 3] = cx + (Math.random() - 0.5) * (this.mapData.width + 8);
+      positions[i * 3 + 1] = 0.6 + Math.random() * 5.2;
+      positions[i * 3 + 2] = cz + (Math.random() - 0.5) * (this.mapData.height + 8);
+      const col = weather === "day" ? (i % 2 ? cGold : cMint) : (i % 2 ? cGold : cViolet);
+      colors[i * 3] = col.r;
+      colors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = col.b;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    pGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const pMat = new THREE.PointsMaterial({
+      size: 0.14,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false
+    });
+    this.ambientParticles = new THREE.Points(pGeo, pMat);
+    this.backdropGroup.add(this.ambientParticles);
+  }
+
   buildMap() {
+    this.buildAtmosphereAndBackdrop();
     const { width, height, terrain_legend, terrain_rows, elevation_rows } = this.mapData;
     const matCache = new Map();
-    const cliffTex = this.loadPixelTex("./assets/textures/tile_cliff.png");
-    const cliffMat = new THREE.MeshStandardMaterial({ map: cliffTex, roughness: 0.92 });
+    const isFortress = this.mapData.weather === "eclipse";
+    const cliffTex = this.loadPixelTex(isFortress ? "./assets/textures/tile_fortress_wall.png" : "./assets/textures/tile_cliff.png");
+    const cliffMat = new THREE.MeshStandardMaterial({ map: cliffTex, roughness: 0.9 });
 
     const getTopMat = (tType) => {
       if (matCache.has(tType)) return matCache.get(tType);
@@ -279,13 +444,13 @@ class EclipseMobileGame {
       const isWater = tType === "water";
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: isWater ? 0.25 : 0.88,
+        roughness: isWater ? 0.22 : 0.86,
         transparent: isWater,
-        opacity: isWater ? 0.86 : 1.0,
-        emissive: tType === "light_altar" ? new THREE.Color(0x664e12) :
-                  tType === "dark_rift" ? new THREE.Color(0x4a1066) :
-                  isWater ? new THREE.Color(0x0b2a42) : new THREE.Color(0x000000),
-        emissiveIntensity: 0.85
+        opacity: isWater ? 0.88 : 1.0,
+        emissive: tType === "light_altar" ? new THREE.Color(0x755916) :
+                  tType === "dark_rift" ? new THREE.Color(0x521274) :
+                  isWater ? new THREE.Color(0x0d324d) : new THREE.Color(0x000000),
+        emissiveIntensity: 0.9
       });
       matCache.set(tType, mat);
       return mat;
@@ -300,7 +465,7 @@ class EclipseMobileGame {
         const elev = elevRow[x];
         const isWater = terrain === "water";
         const topY = isWater ? 0.22 : elev * ELEV_STEP + 0.45;
-        const blockH = Math.max(0.35, topY + 0.45);
+        const blockH = Math.max(0.35, topY + 0.6);
 
         const geo = new THREE.BoxGeometry(TILE_SIZE * 0.99, blockH, TILE_SIZE * 0.99);
         const topMat = getTopMat(terrain);
@@ -333,35 +498,78 @@ class EclipseMobileGame {
         this.worldGroup.add(hiGroup);
 
         const worldPos = new THREE.Vector3(x * TILE_SIZE, topY, y * TILE_SIZE);
-        this.spawnProp(terrain, worldPos);
+        this.spawnProp(terrain, worldPos, x, y);
         this.tileMap.set(keyOf(x, y), { x, y, terrain, elevation: elev, worldPos, hiGroup, hiMat, borderMat });
       }
     }
   }
 
-  spawnProp(terrain, pos) {
+  spawnProp(terrain, pos, gx, gy) {
     if (terrain === "forest") {
+      // Sculpted 2-tier HD-2D Evergreen Pine Tree pushed to corner so units stay fully visible
+      const tree = new THREE.Group();
+      tree.position.set(pos.x + 0.34, pos.y, pos.z - 0.32);
       const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.05, 0.08, 0.36, 6),
+        new THREE.CylinderGeometry(0.045, 0.075, 0.28, 6),
         new THREE.MeshStandardMaterial({ color: 0x5c3a24 })
       );
-      trunk.position.set(pos.x + 0.32, pos.y + 0.18, pos.z - 0.3);
-      this.worldGroup.add(trunk);
-
-      const crown = new THREE.Mesh(
-        new THREE.BoxGeometry(0.36, 0.4, 0.36),
-        new THREE.MeshStandardMaterial({ color: 0x266634 })
+      trunk.position.y = 0.14;
+      const cone1 = new THREE.Mesh(
+        new THREE.ConeGeometry(0.26, 0.42, 7),
+        new THREE.MeshStandardMaterial({ color: 0x265c34, roughness: 0.9 })
       );
-      crown.position.set(pos.x + 0.32, pos.y + 0.54, pos.z - 0.3);
-      this.worldGroup.add(crown);
+      cone1.position.y = 0.42;
+      cone1.castShadow = true;
+      const cone2 = new THREE.Mesh(
+        new THREE.ConeGeometry(0.19, 0.34, 7),
+        new THREE.MeshStandardMaterial({ color: 0x367a44, roughness: 0.85 })
+      );
+      cone2.position.y = 0.68;
+      cone2.castShadow = true;
+      tree.add(trunk, cone1, cone2);
+      this.worldGroup.add(tree);
+    } else if (terrain === "ruins" && (gx + gy) % 3 === 0) {
+      // Weathered Ancient Stone Pillar corner ornament
+      const pillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.11, 0.48, 8),
+        new THREE.MeshStandardMaterial({ color: 0x9b95a8, roughness: 0.9 })
+      );
+      pillar.position.set(pos.x - 0.35, pos.y + 0.24, pos.z - 0.35);
+      pillar.castShadow = true;
+      this.worldGroup.add(pillar);
+    } else if (terrain === "bridge" && (gx + gy) % 4 === 0) {
+      // Glowing Stone Bridge Lantern on outer edge
+      const post = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 0.38, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x6e655f })
+      );
+      post.position.set(pos.x - 0.42, pos.y + 0.19, pos.z - 0.42);
+      const lamp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffe484 })
+      );
+      lamp.position.set(pos.x - 0.42, pos.y + 0.42, pos.z - 0.42);
+      this.worldGroup.add(post, lamp);
     } else if (terrain === "light_altar") {
-      const light = new THREE.PointLight(0xffdd78, 2.0, 5.0);
+      // Floating Radiant Sun Crystal + Warm PointLight
+      const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.14, 0),
+        new THREE.MeshBasicMaterial({ color: 0xfff096 })
+      );
+      crystal.position.set(pos.x - 0.34, pos.y + 0.52, pos.z - 0.34);
+      const light = new THREE.PointLight(0xffdd78, 2.2, 5.4);
       light.position.set(pos.x, pos.y + 1.0, pos.z);
-      this.worldGroup.add(light);
+      this.worldGroup.add(crystal, light);
     } else if (terrain === "dark_rift") {
-      const light = new THREE.PointLight(0xb83cff, 2.0, 4.8);
+      // Dark Eclipse Shard + Violet PointLight
+      const shard = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.14, 0),
+        new THREE.MeshBasicMaterial({ color: 0xd45cff })
+      );
+      shard.position.set(pos.x + 0.34, pos.y + 0.48, pos.z - 0.34);
+      const light = new THREE.PointLight(0xb83cff, 2.2, 5.2);
       light.position.set(pos.x, pos.y + 0.9, pos.z);
-      this.worldGroup.add(light);
+      this.worldGroup.add(shard, light);
     }
   }
 
@@ -466,70 +674,102 @@ class EclipseMobileGame {
   }
 
   bindUI() {
-    document.getElementById("stage-select").onchange = (e) => this.startStage(e.target.value);
+    document.getElementById("stage-select").onchange = (e) => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_confirm");
+      this.startStage(e.target.value);
+    };
+    document.getElementById("btn-mute").onclick = () => {
+      this.audio.unlock();
+      const muted = this.audio.toggleMute();
+      document.getElementById("btn-mute").textContent = muted ? "🔇" : "🔊";
+    };
     document.getElementById("btn-end-turn").onclick = () => {
-      if (this.isPlayerPhase && this.mode !== "BUSY" && !this.battleEnded) this.startEnemyPhase();
+      if (this.isPlayerPhase && this.mode !== "BUSY" && !this.battleEnded) {
+        this.audio.playSfx("ui_confirm");
+        this.startEnemyPhase();
+      }
     };
     document.getElementById("btn-cam-mode").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
       this.camDragMode = this.camDragMode === "pan" ? "rotate" : "pan";
       const btn = document.getElementById("btn-cam-mode");
       btn.textContent = this.camDragMode === "rotate" ? "🔄" : "✋";
       btn.classList.toggle("rotate-active", this.camDragMode === "rotate");
-      this.setModeHint(this.camDragMode === "rotate" ? "🔄 旋轉模式：單指左右滑轉動角度、上下滑調整俯角" : "✋ 平移模式：單指拖曳移動地圖、雙指左右滑可旋轉");
     };
-    document.getElementById("btn-rot-left").onclick = () => { this.targetCamYaw += Math.PI / 4; };
-    document.getElementById("btn-rot-right").onclick = () => { this.targetCamYaw -= Math.PI / 4; };
-    document.getElementById("btn-focus-unit").onclick = () => this.cycleNextAlly();
-    document.getElementById("btn-next-ally").onclick = () => this.cycleNextAlly();
+    document.getElementById("btn-rot-left").onclick = () => { this.audio.playSfx("ui_tap_tile"); this.targetCamYaw += Math.PI / 4; };
+    document.getElementById("btn-rot-right").onclick = () => { this.audio.playSfx("ui_tap_tile"); this.targetCamYaw -= Math.PI / 4; };
+    document.getElementById("btn-focus-unit").onclick = () => { this.audio.playSfx("ui_tap_tile"); this.cycleNextAlly(); };
+    document.getElementById("btn-next-ally").onclick = () => { this.audio.playSfx("ui_tap_tile"); this.cycleNextAlly(); };
 
     document.getElementById("btn-open-unit-detail").onclick = () => {
       if (!this.selectedUnit) return;
+      this.audio.playSfx("ui_tap_tile");
       document.getElementById("stats-modal-title").textContent = `${this.selectedUnit.name} Lv.${this.selectedUnit.level} · ${this.selectedUnit.classNameZh}`;
       document.getElementById("stats-modal").classList.remove("hidden");
     };
     document.getElementById("btn-close-stats").onclick = () => {
+      this.audio.playSfx("ui_cancel");
       document.getElementById("stats-modal").classList.add("hidden");
     };
 
     document.getElementById("btn-move").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
       document.getElementById("skill-popover").classList.add("hidden");
       this.enterMoveMode();
     };
     document.getElementById("btn-undo-move").onclick = () => {
+      this.audio.playSfx("ui_cancel");
       document.getElementById("skill-popover").classList.add("hidden");
       this.undoMove();
     };
     document.getElementById("btn-attack").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
       document.getElementById("skill-popover").classList.add("hidden");
       this.enterAttackMode();
     };
     document.getElementById("btn-skills-open").onclick = () => {
       if (!this.selectedUnit || this.selectedUnit.hasActed || this.mode === "BUSY") return;
+      this.audio.playSfx("ui_tap_tile");
       document.getElementById("skill-popover").classList.toggle("hidden");
     };
     document.getElementById("btn-close-skills").onclick = () => {
+      this.audio.playSfx("ui_cancel");
       document.getElementById("skill-popover").classList.add("hidden");
     };
     document.getElementById("btn-equip").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
       document.getElementById("skill-popover").classList.add("hidden");
       this.openEquipModal();
     };
     document.getElementById("btn-wait").onclick = () => {
+      this.audio.playSfx("ui_confirm");
       document.getElementById("skill-popover").classList.add("hidden");
       this.waitUnit();
     };
     document.getElementById("btn-close-equip").onclick = () => {
+      this.audio.playSfx("ui_cancel");
       document.getElementById("equip-modal").classList.add("hidden");
     };
 
-    document.getElementById("btn-confirm-cancel").onclick = () => this.clearPendingAction();
-    document.getElementById("btn-confirm-ok").onclick = () => this.commitPendingAction();
+    document.getElementById("btn-confirm-cancel").onclick = () => {
+      this.audio.playSfx("ui_cancel");
+      this.clearPendingAction();
+    };
+    document.getElementById("btn-confirm-ok").onclick = () => {
+      this.audio.playSfx("ui_confirm");
+      this.commitPendingAction();
+    };
 
     document.getElementById("btn-skip-dialogue").onclick = (e) => {
       e.stopPropagation();
+      this.audio.playSfx("ui_cancel");
       this.finishDialogue();
     };
-    document.getElementById("dialogue-overlay").onclick = () => this.advanceDialogue();
+    document.getElementById("dialogue-overlay").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
+      this.advanceDialogue();
+    };
     document.getElementById("btn-restart-battle").onclick = () => this.startStage(this.currentStageId);
     document.getElementById("btn-next-stage").onclick = () => {
       if (this.mapData?.next_map_id) this.startStage(this.mapData.next_map_id);
@@ -634,6 +874,8 @@ class EclipseMobileGame {
   }
 
   async startStage(stageId) {
+    this.audio.unlock();
+    this.audio.playSfx("ui_confirm");
     this.mode = "BUSY";
     this.battleEnded = false;
     this.turnNumber = 1;
@@ -649,10 +891,18 @@ class EclipseMobileGame {
     this.updateHeader();
     this.renderAllyRoster();
 
+    const bgmMap = {
+      ch00_border_skirmish: "bgm_battle_skirmish",
+      ch01_dawn_bridge: "bgm_battle_bridge",
+      ch01_fortress_siege: "bgm_boss_kelvin"
+    };
+    this.audio.playBgm(bgmMap[stageId] || "bgm_battle_bridge");
+
     const openingKey = stageId === "ch01_dawn_bridge" ? "opening" : `${stageId}_opening`;
     const lines = this.dialogueData.scenes[openingKey] || [];
     if (lines.length > 0) await this.playDialogue(lines);
 
+    this.audio.playSfx("ui_phase_player");
     await this.showBanner(`${this.mapData.title}`, "#7dd3fc");
     this.mode = "IDLE";
     const firstAlly = this.units.find((u) => u.alive && u.team === "player");
@@ -1067,6 +1317,7 @@ class EclipseMobileGame {
       const bonusStr = Object.entries(eq.bonuses).map(([k, v]) => `${k.toUpperCase()}+${v}`).join(" ");
       btn.innerHTML = `<div class="equip-item-title">[${slotZh[eq.slot]}] ${eq.name} （${bonusStr}）</div><div class="equip-item-desc">${eq.description}</div>`;
       btn.onclick = () => {
+        this.audio.playSfx("ui_equip_swap");
         const ratio = this.selectedUnit.hp / this.getStat(this.selectedUnit, "hp");
         this.selectedUnit.equipment[eq.slot] = eqId;
         this.selectedUnit.hp = Math.max(1, Math.min(this.getStat(this.selectedUnit, "hp"), Math.round(ratio * this.getStat(this.selectedUnit, "hp"))));
@@ -1195,6 +1446,7 @@ class EclipseMobileGame {
       if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.38;
       else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.38;
       unit.spriteTex.offset.x = 0.25;
+      this.audio.playSfx("combat_step");
 
       const start = unit.group.position.clone();
       const dur = 145;
@@ -1225,7 +1477,6 @@ class EclipseMobileGame {
     unit.hasMoved = true;
     this.mode = "IDLE";
     this.selectUnit(unit, false);
-    // Automatically enter attack mode if an enemy is in range so player can strike immediately!
     const hasEnemyInRange = this.units.some((u) => u.alive && u.team !== unit.team && this.isInBasicAttackRange(unit, u));
     if (hasEnemyInRange) {
       this.enterAttackMode();
@@ -1303,6 +1554,7 @@ class EclipseMobileGame {
   }
 
   async playVFX(vfxType, worldPos) {
+    this.audio.playSfx(vfxType);
     const colorMap = {
       holy_slash: 0xffe46b, radiant_pillar: 0xfff08a, shadow_slash: 0xd040ff,
       dark_nova: 0x9c28e8, starfall: 0x62d9ff, heal_aura: 0x4ef597
@@ -1381,7 +1633,8 @@ class EclipseMobileGame {
     setTimeout(() => el.remove(), 980);
   }
 
-  async applyDamage(unit, amount) {
+  async applyDamage(unit, amount, isCrit = false) {
+    this.audio.playSfx(isCrit ? "combat_hit_crit" : "combat_hit_normal");
     unit.hp = Math.max(0, unit.hp - amount);
     this.redrawHpBar(unit);
     unit.busyAnim = true;
@@ -1393,6 +1646,7 @@ class EclipseMobileGame {
     unit.busyAnim = false;
 
     if (unit.hp <= 0 && unit.alive) {
+      this.audio.playSfx("combat_unit_ko");
       unit.alive = false;
       unit.group.visible = false;
       this.renderAllyRoster();
@@ -1408,7 +1662,7 @@ class EclipseMobileGame {
     await this.playVFX(skill.vfx, defender.group.position);
     const res = this.calcDamage(attacker, defender, skill);
     this.spawnFloatingText(defender.group.position, `-${res.amount}${res.isCrit ? " 暴擊!" : ""}`, res.isCrit ? "#ffe159" : "#ff636e");
-    await this.applyDamage(defender, res.amount);
+    await this.applyDamage(defender, res.amount, res.isCrit);
 
     this.markUnitDone(attacker);
     this.mode = "IDLE";
@@ -1447,7 +1701,7 @@ class EclipseMobileGame {
           this.redrawHpBar(caster);
           this.spawnFloatingText(caster.group.position, `+${drain}`, "#5ef59b");
         }
-        await this.applyDamage(target, res.amount);
+        await this.applyDamage(target, res.amount, res.isCrit);
       }
     }
 
@@ -1461,8 +1715,6 @@ class EclipseMobileGame {
     const nextReady = this.units.find((u) => u.alive && u.team === "player" && !u.hasActed);
     if (!nextReady) {
       this.startEnemyPhase();
-    } else {
-      this.setModeHint(`點上方角色列可切換下一位可行動隊友`);
     }
   }
 
@@ -1472,7 +1724,7 @@ class EclipseMobileGame {
     this.clearHighlights();
     this.selectUnit(null);
     this.updateHeader();
-    this.setModeHint("敵軍行動中...");
+    this.audio.playSfx("ui_phase_enemy");
     await this.showBanner("敵方回合 — ENEMY PHASE", "#ff749c");
 
     for (const enemy of this.units) {
@@ -1510,6 +1762,7 @@ class EclipseMobileGame {
     if (this.currentStageId === "ch01_dawn_bridge" && this.turnNumber === 2 && this.dialogueData.scenes.turn_2) {
       await this.playDialogue(this.dialogueData.scenes.turn_2);
     }
+    this.audio.playSfx("ui_phase_player");
     await this.showBanner(`第 ${this.turnNumber} 回合 — 我方回合`, "#7dd3fc");
     this.mode = "IDLE";
     const firstReady = this.units.find((u) => u.alive && u.team === "player");
@@ -1567,12 +1820,14 @@ class EclipseMobileGame {
     if (defeatedUnit.is_boss || enemiesAlive === 0) {
       this.battleEnded = true;
       this.mode = "BUSY";
+      this.audio.playBgm("bgm_victory_fanfare");
       const vicKey = this.currentStageId === "ch01_dawn_bridge" ? "victory" : `${this.currentStageId}_victory`;
       await this.playDialogue(this.dialogueData.scenes[vicKey] || []);
       await this.showBanner(`VICTORY — 戰鬥勝利！`, "#ffe26a", true, Boolean(this.mapData.next_map_id));
     } else if (playersAlive === 0) {
       this.battleEnded = true;
       this.mode = "BUSY";
+      this.audio.playBgm("bgm_defeat_requiem");
       await this.showBanner("DEFEAT — 我方全軍覆沒", "#ff4d6d", true, false);
     }
   }
@@ -1671,7 +1926,6 @@ class EclipseMobileGame {
       this.targetCamYaw += dt * 0.14;
     }
 
-    // Smooth camera damping for mobile pan, pitch tilt & 360° rotation
     this.camPivot.lerp(this.targetCamPivot, Math.min(1, dt * 10.0));
     this.camYaw += (this.targetCamYaw - this.camYaw) * Math.min(1, dt * 10.0);
     this.camPitch += (this.targetCamPitch - this.camPitch) * Math.min(1, dt * 10.0);
@@ -1682,6 +1936,17 @@ class EclipseMobileGame {
     if (this.selectedRing.visible) {
       const s = 1.0 + Math.sin(elapsed * 4.5) * 0.08;
       this.selectedRing.scale.set(s, s, 1);
+    }
+
+    // Gentle floating atmospheric particles
+    if (this.ambientParticles) {
+      const posAttr = this.ambientParticles.geometry.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        let y = posAttr.getY(i) + dt * (0.28 + (i % 5) * 0.06);
+        if (y > 6.2) y = 0.5;
+        posAttr.setY(i, y);
+      }
+      posAttr.needsUpdate = true;
     }
 
     for (const u of this.units) {
