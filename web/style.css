@@ -388,6 +388,66 @@ html, body {
 .btn-primary { height: 44px; font-size: 14.5px; font-weight: 700; color: #1a1308; background: linear-gradient(135deg, #ffe184, #e5a93c); border: 1px solid #fff0b8; border-radius: 10px; }
 .btn-secondary { height: 42px; font-size: 14px; color: #e6e0f5; background: rgba(58, 46, 94, 0.88); border: 1px solid rgba(180, 154, 240, 0.45); border-radius: 10px; }
 
+/* Dramatic JRPG Skill Cut-In Banner */
+.skill-cutin {
+  position: fixed;
+  top: calc(max(4px, env(safe-area-inset-top)) + 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 8px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(16, 12, 30, 0.96), rgba(38, 28, 66, 0.92));
+  border: 2px solid #ffe270;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.72), 0 0 18px rgba(255, 224, 110, 0.45);
+  pointer-events: none;
+  animation: cutinSlide 0.22s ease-out;
+}
+
+.skill-cutin.dark {
+  border-color: #c85cff;
+  background: linear-gradient(90deg, rgba(24, 10, 38, 0.96), rgba(62, 18, 76, 0.92));
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.75), 0 0 18px rgba(196, 82, 255, 0.55);
+}
+
+.skill-cutin.neutral {
+  border-color: #62e2ff;
+  background: linear-gradient(90deg, rgba(12, 22, 46, 0.96), rgba(22, 52, 92, 0.92));
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.75), 0 0 18px rgba(98, 226, 255, 0.5);
+}
+
+.cutin-portrait {
+  width: 44px;
+  height: 44px;
+  image-rendering: pixelated;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 240, 190, 0.85);
+}
+
+.cutin-caster {
+  font-size: 10.5px;
+  color: #d6cee8;
+}
+
+.cutin-name {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #ffe885;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.skill-cutin.dark .cutin-name { color: #f0a8ff; }
+.skill-cutin.neutral .cutin-name { color: #9cf2ff; }
+
+@keyframes cutinSlide {
+  from { opacity: 0; transform: translate(-50%, -12px) scale(0.92); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
 /* Floating Combat Text */
 .float-num { position: fixed; font-size: 22px; font-weight: 800; text-shadow: 0 2px 6px #000, 0 0 10px rgba(0, 0, 0, 0.95); transform: translate(-50%, -50%); animation: floatUp 0.95s ease-out forwards; white-space: nowrap; }
 @keyframes floatUp {

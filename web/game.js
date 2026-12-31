@@ -1,18 +1,19 @@
 import * as THREE from "three";
 import { EclipseAudioManager } from "./audio.js";
+import { EclipseVFXEngine } from "./vfx.js";
 
 const TILE_SIZE = 1.0;
 const ELEV_STEP = 0.45;
 
 const TERRAIN_INFO = {
-  grass: { name: "青翠草地", move_cost: 1, def: 0, evade: 0, passable: true, tex: "./assets/textures/tile_grass.png" },
-  forest: { name: "幽密林地", move_cost: 2, def: 2, evade: 15, passable: true, tex: "./assets/textures/tile_forest.png" },
-  stone: { name: "石板大道", move_cost: 1, def: 1, evade: 0, passable: true, tex: "./assets/textures/tile_stone.png" },
-  ruins: { name: "古代遺跡", move_cost: 1, def: 3, evade: 10, passable: true, regen: 0.08, tex: "./assets/textures/tile_ruins.png" },
-  bridge: { name: "曙光石橋", move_cost: 1, def: 0, evade: 0, passable: true, tex: "./assets/textures/tile_bridge.png" },
-  water: { name: "激流河道", move_cost: 99, def: 0, evade: 0, passable: false, tex: "./assets/textures/tile_water.png" },
-  light_altar: { name: "聖光祭壇", move_cost: 1, def: 2, evade: 5, passable: true, light_boost: 0.2, tex: "./assets/textures/tile_light_altar.png" },
-  dark_rift: { name: "蝕影裂隙", move_cost: 2, def: 1, evade: 5, passable: true, dark_boost: 0.2, tex: "./assets/textures/tile_dark_rift.png" }
+  grass: { name: "青翠草地", move_cost: 1, def: 0, evade: 0, passable: true, tex: "./assets/textures/tile_grass.png?v=px4" },
+  forest: { name: "幽密林地", move_cost: 2, def: 2, evade: 15, passable: true, tex: "./assets/textures/tile_forest.png?v=px4" },
+  stone: { name: "石板大道", move_cost: 1, def: 1, evade: 0, passable: true, tex: "./assets/textures/tile_stone.png?v=px4" },
+  ruins: { name: "古代遺跡", move_cost: 1, def: 3, evade: 10, passable: true, regen: 0.08, tex: "./assets/textures/tile_ruins.png?v=px4" },
+  bridge: { name: "曙光石橋", move_cost: 1, def: 0, evade: 0, passable: true, tex: "./assets/textures/tile_bridge.png?v=px4" },
+  water: { name: "激流河道", move_cost: 99, def: 0, evade: 0, passable: false, tex: "./assets/textures/tile_water.png?v=px4" },
+  light_altar: { name: "聖光祭壇", move_cost: 1, def: 2, evade: 5, passable: true, light_boost: 0.2, tex: "./assets/textures/tile_light_altar.png?v=px4" },
+  dark_rift: { name: "蝕影裂隙", move_cost: 2, def: 1, evade: 5, passable: true, dark_boost: 0.2, tex: "./assets/textures/tile_dark_rift.png?v=px4" }
 };
 
 const PARTY_INVENTORY = [
@@ -26,6 +27,8 @@ const keyOf = (x, y) => `${x},${y}`;
 class EclipseMobileGame {
   constructor() {
     this.audio = new EclipseAudioManager();
+    this.vfx = null;
+    this.shakeStrength = 0;
     this.stages = [];
     this.classes = {};
     this.skills = {};
@@ -154,6 +157,10 @@ class EclipseMobileGame {
     this.scene.add(this.pathPreviewGroup);
     this.scene.add(this.aoePreviewGroup);
 
+    this.vfx = new EclipseVFXEngine(this.scene, this.texLoader, (amt) => {
+      this.shakeStrength = Math.max(this.shakeStrength, amt);
+    });
+
     // 3D Tap Cursor (glowing frame + bobbing downward arrow)
     const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(TILE_SIZE * 0.98, 0.1, TILE_SIZE * 0.98));
     const frameLine = new THREE.LineSegments(frameGeo, new THREE.LineBasicMaterial({ color: 0xffe966 }));
@@ -267,7 +274,11 @@ class EclipseMobileGame {
       Math.sin(this.camPitch),
       Math.cos(this.camYaw) * Math.cos(this.camPitch)
     ).multiplyScalar(this.camDistance);
+    const sx = this.shakeStrength > 0.005 ? (Math.random() - 0.5) * this.shakeStrength : 0;
+    const sy = this.shakeStrength > 0.005 ? (Math.random() - 0.5) * this.shakeStrength : 0;
     this.camera.position.copy(this.camPivot).add(offset);
+    this.camera.position.x += sx;
+    this.camera.position.y += sy;
     this.camera.lookAt(this.camPivot);
   }
 
@@ -275,6 +286,7 @@ class EclipseMobileGame {
     const tex = this.texLoader.load(url);
     tex.magFilter = THREE.NearestFilter;
     tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
@@ -434,8 +446,8 @@ class EclipseMobileGame {
     const { width, height, terrain_legend, terrain_rows, elevation_rows } = this.mapData;
     const matCache = new Map();
     const isFortress = this.mapData.weather === "eclipse";
-    const cliffTex = this.loadPixelTex(isFortress ? "./assets/textures/tile_fortress_wall.png" : "./assets/textures/tile_cliff.png");
-    const cliffMat = new THREE.MeshStandardMaterial({ map: cliffTex, roughness: 0.9 });
+    const cliffTex = this.loadPixelTex(isFortress ? "./assets/textures/tile_fortress_wall.png?v=px4" : "./assets/textures/tile_cliff.png?v=px4");
+    const cliffMat = new THREE.MeshStandardMaterial({ map: cliffTex, roughness: 0.92 });
 
     const getTopMat = (tType) => {
       if (matCache.has(tType)) return matCache.get(tType);
@@ -505,71 +517,33 @@ class EclipseMobileGame {
   }
 
   spawnProp(terrain, pos, gx, gy) {
+    const makePixelProp = (filename, sx, sy, ox, oz) => {
+      const tex = this.loadPixelTex(`./assets/props/${filename}?v=px4`);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.1 }));
+      sp.scale.set(sx, sy, 1);
+      sp.position.set(pos.x + ox, pos.y + sy * 0.48, pos.z + oz);
+      this.worldGroup.add(sp);
+    };
+
     if (terrain === "forest") {
-      // Sculpted 2-tier HD-2D Evergreen Pine Tree pushed to corner so units stay fully visible
-      const tree = new THREE.Group();
-      tree.position.set(pos.x + 0.34, pos.y, pos.z - 0.32);
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.075, 0.28, 6),
-        new THREE.MeshStandardMaterial({ color: 0x5c3a24 })
-      );
-      trunk.position.y = 0.14;
-      const cone1 = new THREE.Mesh(
-        new THREE.ConeGeometry(0.26, 0.42, 7),
-        new THREE.MeshStandardMaterial({ color: 0x265c34, roughness: 0.9 })
-      );
-      cone1.position.y = 0.42;
-      cone1.castShadow = true;
-      const cone2 = new THREE.Mesh(
-        new THREE.ConeGeometry(0.19, 0.34, 7),
-        new THREE.MeshStandardMaterial({ color: 0x367a44, roughness: 0.85 })
-      );
-      cone2.position.y = 0.68;
-      cone2.castShadow = true;
-      tree.add(trunk, cone1, cone2);
-      this.worldGroup.add(tree);
+      makePixelProp("prop_pine.png", 0.78, 1.04, 0.32, -0.32);
     } else if (terrain === "ruins" && (gx + gy) % 3 === 0) {
-      // Weathered Ancient Stone Pillar corner ornament
-      const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.09, 0.11, 0.48, 8),
-        new THREE.MeshStandardMaterial({ color: 0x9b95a8, roughness: 0.9 })
-      );
-      pillar.position.set(pos.x - 0.35, pos.y + 0.24, pos.z - 0.35);
-      pillar.castShadow = true;
-      this.worldGroup.add(pillar);
+      makePixelProp("prop_ruin_pillar.png", 0.56, 0.84, -0.34, -0.34);
     } else if (terrain === "bridge" && (gx + gy) % 4 === 0) {
-      // Glowing Stone Bridge Lantern on outer edge
-      const post = new THREE.Mesh(
-        new THREE.BoxGeometry(0.1, 0.38, 0.1),
-        new THREE.MeshStandardMaterial({ color: 0x6e655f })
-      );
-      post.position.set(pos.x - 0.42, pos.y + 0.19, pos.z - 0.42);
-      const lamp = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xffe484 })
-      );
-      lamp.position.set(pos.x - 0.42, pos.y + 0.42, pos.z - 0.42);
-      this.worldGroup.add(post, lamp);
+      makePixelProp("prop_lantern.png", 0.48, 0.72, -0.4, -0.4);
+      const light = new THREE.PointLight(0xffe080, 0.9, 3.2);
+      light.position.set(pos.x - 0.4, pos.y + 0.65, pos.z - 0.4);
+      this.worldGroup.add(light);
     } else if (terrain === "light_altar") {
-      // Floating Radiant Sun Crystal + Warm PointLight
-      const crystal = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.14, 0),
-        new THREE.MeshBasicMaterial({ color: 0xfff096 })
-      );
-      crystal.position.set(pos.x - 0.34, pos.y + 0.52, pos.z - 0.34);
+      makePixelProp("prop_light_crystal.png", 0.52, 0.78, -0.34, -0.34);
       const light = new THREE.PointLight(0xffdd78, 2.2, 5.4);
       light.position.set(pos.x, pos.y + 1.0, pos.z);
-      this.worldGroup.add(crystal, light);
+      this.worldGroup.add(light);
     } else if (terrain === "dark_rift") {
-      // Dark Eclipse Shard + Violet PointLight
-      const shard = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.14, 0),
-        new THREE.MeshBasicMaterial({ color: 0xd45cff })
-      );
-      shard.position.set(pos.x + 0.34, pos.y + 0.48, pos.z - 0.34);
+      makePixelProp("prop_dark_shard.png", 0.52, 0.78, 0.34, -0.34);
       const light = new THREE.PointLight(0xb83cff, 2.2, 5.2);
       light.position.set(pos.x, pos.y + 0.9, pos.z);
-      this.worldGroup.add(shard, light);
+      this.worldGroup.add(light);
     }
   }
 
@@ -1613,8 +1587,9 @@ class EclipseMobileGame {
     this.mode = "BUSY";
     this.clearHighlights();
     const skill = this.makeBasicSkill(attacker);
-    await this.playAttackAnim(attacker, defender.group.position);
-    await this.playVFX(skill.vfx, defender.group.position);
+    this.setUnitFacing(attacker, defender.group.position.x - attacker.group.position.x, defender.group.position.z - attacker.group.position.z);
+    this.audio.playSfx(skill.vfx);
+    await this.vfx.playChoreographedSkill(attacker, defender.group.position, skill, false);
     const res = this.calcDamage(attacker, defender, skill);
     this.spawnFloatingText(defender.group.position, `-${res.amount}${res.isCrit ? " 暴擊!" : ""}`, res.isCrit ? "#ffe159" : "#ff636e");
     await this.applyDamage(defender, res.amount, res.isCrit);
@@ -1632,8 +1607,9 @@ class EclipseMobileGame {
     caster.mp = Math.max(0, caster.mp - skill.mp_cost);
 
     const centerPos = this.tileMap.get(keyOf(cx, cy)).worldPos;
-    await this.playAttackAnim(caster, centerPos);
-    await this.playVFX(skill.vfx, centerPos);
+    this.setUnitFacing(caster, centerPos.x - caster.group.position.x, centerPos.z - caster.group.position.z);
+    this.audio.playSfx(skill.vfx);
+    await this.vfx.playChoreographedSkill(caster, centerPos, skill, true);
 
     const aoeCoords = this.getTilesInRange(cx, cy, 0, skill.aoe_radius || 0);
     for (const [tx, ty] of aoeCoords) {
@@ -1884,6 +1860,11 @@ class EclipseMobileGame {
     this.camPivot.lerp(this.targetCamPivot, Math.min(1, dt * 10.0));
     this.camYaw += (this.targetCamYaw - this.camYaw) * Math.min(1, dt * 10.0);
     this.camPitch += (this.targetCamPitch - this.camPitch) * Math.min(1, dt * 10.0);
+    if (this.shakeStrength > 0.001) {
+      this.shakeStrength *= Math.max(0, 1 - dt * 11.0);
+    } else {
+      this.shakeStrength = 0;
+    }
     this.updateCamera();
 
     const cone = this.cursorGroup.getObjectByName("pointerCone");
