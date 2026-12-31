@@ -82,48 +82,48 @@ html, body {
 .stage-card-desc { font-size: 12px; color: #cbc4df; line-height: 1.4; }
 .title-tips { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #bfb6d8; background: rgba(12, 10, 22, 0.72); border-radius: 8px; padding: 9px 10px; text-align: left; }
 
-/* Ultra-Slim Single-Row Top Bar (~42px) */
+/* Ultra-Slim Single-Row Top Bar (~36px) */
 #top-bar {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 12;
-  padding: max(4px, env(safe-area-inset-top)) 8px 4px;
-  background: rgba(14, 11, 25, 0.78);
-  border-bottom: 1px solid rgba(226, 188, 104, 0.35);
+  padding: max(3px, env(safe-area-inset-top)) 6px 3px;
+  background: rgba(14, 11, 25, 0.74);
+  border-bottom: 1px solid rgba(226, 188, 104, 0.3);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .stage-select {
   flex: 1;
   min-width: 0;
-  height: 32px;
+  height: 28px;
   background: rgba(34, 28, 58, 0.9);
   color: #ffe28c;
   border: 1px solid rgba(235, 196, 108, 0.5);
-  border-radius: 7px;
-  padding: 0 7px;
-  font-size: 12px;
+  border-radius: 6px;
+  padding: 0 6px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 
-.badge { padding: 3px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.badge { padding: 2px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; flex-shrink: 0; }
 .badge-turn { background: rgba(255, 255, 255, 0.12); }
 .badge-player { background: rgba(56, 152, 255, 0.28); border: 1px solid #6ec1ff; color: #9ed7ff; }
 .badge-enemy { background: rgba(225, 58, 112, 0.3); border: 1px solid #ff6b98; color: #ff9ebb; }
 
 .btn-end-turn {
-  height: 32px;
-  padding: 0 10px;
-  font-size: 12px;
+  height: 28px;
+  padding: 0 9px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #1f1606;
   background: linear-gradient(135deg, #ffe285, #e6aa3e);
   border: 1px solid #fff2be;
-  border-radius: 7px;
+  border-radius: 6px;
   flex-shrink: 0;
 }
 
@@ -132,23 +132,23 @@ html, body {
 /* Slim Right-Edge Camera Controls */
 .cam-controls {
   position: fixed;
-  right: 8px;
+  right: 6px;
   top: 40%;
   transform: translateY(-50%);
   z-index: 12;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .cam-btn {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  font-size: 18px;
+  font-size: 16px;
   color: #fff4d2;
-  background: rgba(18, 15, 34, 0.78);
-  border: 1.5px solid rgba(235, 196, 108, 0.6);
+  background: rgba(18, 15, 34, 0.75);
+  border: 1.5px solid rgba(235, 196, 108, 0.58);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -158,18 +158,18 @@ html, body {
 .cam-btn:active { transform: scale(0.9); background: rgba(74, 58, 126, 0.96); }
 .cam-btn.rotate-active { background: rgba(184, 92, 255, 0.9); border-color: #fff; box-shadow: 0 0 10px rgba(196, 120, 255, 0.75); }
 
-/* Floating Confirm / Combat Forecast Pill */
+/* Floating Combat Forecast Pill (only for Attack/Skill) */
 .confirm-bar {
   position: fixed;
-  left: 8px;
-  right: 8px;
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 148px);
+  left: 6px;
+  right: 6px;
+  bottom: calc(max(6px, env(safe-area-inset-bottom)) + 114px);
   z-index: 16;
-  padding: 8px 10px;
-  border-radius: 11px;
+  padding: 6px 9px;
+  border-radius: 10px;
   background: rgba(20, 14, 34, 0.94);
-  border: 2px solid #ffe270;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  border: 1.5px solid #ffe270;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -178,136 +178,133 @@ html, body {
 
 .confirm-bar.combat { border-color: #ff637d; background: rgba(38, 14, 26, 0.95); }
 .confirm-info { flex: 1; min-width: 0; }
-.confirm-title { font-size: 13px; font-weight: 800; color: #ffe47a; }
-.confirm-sub { font-size: 11px; color: #e2daf0; margin-top: 2px; }
-.confirm-actions { display: flex; gap: 6px; flex-shrink: 0; }
-.btn-cancel-sm { width: 38px; height: 38px; border-radius: 8px; font-size: 14px; font-weight: 700; color: #e2dcf0; background: rgba(68, 60, 96, 0.92); border: 1px solid rgba(188, 168, 236, 0.45); }
-.btn-confirm-ok { height: 38px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 800; color: #12180c; background: linear-gradient(135deg, #6effa8, #28c76f); border: 1px solid #b8ffd6; }
+.confirm-title { font-size: 12.5px; font-weight: 800; color: #ffe47a; }
+.confirm-sub { font-size: 10.5px; color: #e2daf0; margin-top: 1px; }
+.confirm-actions { display: flex; gap: 5px; flex-shrink: 0; }
+.btn-cancel-sm { width: 32px; height: 32px; border-radius: 7px; font-size: 13px; font-weight: 700; color: #e2dcf0; background: rgba(68, 60, 96, 0.92); border: 1px solid rgba(188, 168, 236, 0.45); }
+.btn-confirm-ok { height: 32px; padding: 0 12px; border-radius: 7px; font-size: 12.5px; font-weight: 800; color: #12180c; background: linear-gradient(135deg, #6effa8, #28c76f); border: 1px solid #b8ffd6; }
 .confirm-bar.combat .btn-confirm-ok { color: #fff; background: linear-gradient(135deg, #ff5e78, #d92647); border-color: #ffa8b6; }
 
-/* Bottom-Left: Compact Floating Mini Unit Card (leaves center & rest of map wide open!) */
+/* Bottom-Left: Ultra-Compact Mini Unit Card (~68px tall) */
 .mini-unit-card {
   position: fixed;
-  left: 8px;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  width: 176px;
+  left: 6px;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  width: 152px;
   z-index: 14;
-  padding: 7px 8px;
-  border-radius: 11px;
-  background: rgba(15, 12, 28, 0.88);
-  border: 1.5px solid rgba(226, 188, 104, 0.65);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  padding: 5px 6px;
+  border-radius: 10px;
+  background: rgba(15, 12, 28, 0.84);
+  border: 1.5px solid rgba(226, 188, 104, 0.6);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 
 .mini-unit-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
 }
 
 .portrait-img {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   image-rendering: pixelated;
-  border-radius: 6px;
-  border: 1.5px solid rgba(235, 196, 108, 0.8);
+  border-radius: 5px;
+  border: 1px solid rgba(235, 196, 108, 0.8);
   background: #1a162b;
   flex-shrink: 0;
 }
 
 .mini-unit-info { flex: 1; min-width: 0; }
-.mini-name-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; margin-bottom: 3px; }
-.unit-name { font-size: 12.5px; font-weight: 700; color: #ffe694; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.unit-class { font-size: 10px; color: #bfb7d8; flex-shrink: 0; }
+.mini-name-row { display: flex; justify-content: space-between; align-items: baseline; gap: 3px; margin-bottom: 2px; }
+.unit-name { font-size: 11.5px; font-weight: 700; color: #ffe694; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit-class { font-size: 9.5px; color: #bfb7d8; flex-shrink: 0; }
 
-.mini-bar-row { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
-.bar-lbl { font-size: 9px; font-weight: 700; color: #cfc8e2; width: 15px; }
-.bar-track { flex: 1; height: 5px; background: rgba(255, 255, 255, 0.14); border-radius: 999px; overflow: hidden; }
+.mini-bar-row { display: flex; align-items: center; gap: 3px; margin-bottom: 1px; }
+.bar-lbl { font-size: 8.5px; font-weight: 700; color: #cfc8e2; width: 14px; }
+.bar-track { flex: 1; height: 4.5px; background: rgba(255, 255, 255, 0.14); border-radius: 999px; overflow: hidden; }
 .bar-fill { height: 100%; transition: width 0.2s ease; }
 .hp-fill { background: linear-gradient(90deg, #28c76f, #6ee79c); }
 .mp-fill { background: linear-gradient(90deg, #3b82f6, #7dd3fc); }
-.bar-val { font-size: 9.5px; color: #ece7f8; min-width: 22px; text-align: right; }
+.bar-val { font-size: 9px; color: #ece7f8; min-width: 20px; text-align: right; }
 
 .mini-footer-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 3px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 4px;
+  padding-top: 3px;
 }
 
-.terrain-mini { font-size: 10.5px; color: #cfc8e2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.terrain-mini { font-size: 10px; color: #cfc8e2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .terrain-mini strong { color: #9ed7ff; }
 
 .btn-cycle-ally {
-  padding: 3px 7px;
-  font-size: 10.5px;
+  padding: 2px 6px;
+  font-size: 10px;
   font-weight: 700;
   color: #ffe89e;
-  background: rgba(58, 48, 92, 0.92);
-  border: 1px solid rgba(235, 196, 108, 0.55);
-  border-radius: 6px;
+  background: rgba(58, 48, 92, 0.9);
+  border: 1px solid rgba(235, 196, 108, 0.5);
+  border-radius: 5px;
   flex-shrink: 0;
 }
 
-/* Bottom-Right: Classic Compact Square SRPG Command Box! */
+/* Bottom-Right: Ultra-Compact Square SRPG Command Box (132 x 106px) */
 .cmd-box {
   position: fixed;
-  right: 8px;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  width: 152px;
+  right: 6px;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  width: 132px;
   z-index: 14;
-  padding: 6px;
-  border-radius: 12px;
-  background: rgba(15, 12, 28, 0.9);
-  border: 1.5px solid rgba(118, 178, 255, 0.8);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  padding: 5px;
+  border-radius: 10px;
+  background: rgba(15, 12, 28, 0.88);
+  border: 1.5px solid rgba(118, 178, 255, 0.78);
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px;
+  gap: 4px;
 }
 
 .sq-btn {
-  height: 40px;
-  padding: 0 4px;
-  border-radius: 8px;
-  font-size: 12px;
+  height: 32px;
+  padding: 0 3px;
+  border-radius: 7px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #f6f2ff;
   background: rgba(45, 62, 112, 0.92);
-  border: 1.5px solid rgba(118, 178, 255, 0.55);
+  border: 1px solid rgba(118, 178, 255, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
   touch-action: manipulation;
 }
 
-.sq-btn:active { transform: scale(0.95); }
-.sq-btn.active { background: #2b86e6; border-color: #ffffff; box-shadow: 0 0 8px rgba(80, 178, 255, 0.65); }
-.sq-btn:disabled { opacity: 0.35; }
+.sq-btn:active { transform: scale(0.94); }
+.sq-btn.active { background: #2b86e6; border-color: #ffffff; }
+.sq-btn:disabled { opacity: 0.34; }
 .sq-atk { background: rgba(136, 38, 58, 0.92); border-color: rgba(255, 118, 140, 0.65); }
 .sq-skill { background: rgba(90, 48, 136, 0.94); border-color: rgba(206, 146, 255, 0.65); color: #fff5d6; }
 .sq-eq { background: rgba(68, 56, 98, 0.92); border-color: rgba(226, 188, 104, 0.6); }
 .sq-undo { background: rgba(146, 82, 32, 0.95); border-color: rgba(255, 198, 110, 0.78); }
-.sq-wait { grid-column: span 2; height: 34px; background: rgba(54, 52, 68, 0.92); border-color: rgba(168, 164, 190, 0.5); }
+.sq-wait { grid-column: span 2; height: 28px; background: rgba(54, 52, 68, 0.92); border-color: rgba(168, 164, 190, 0.5); }
 
-/* Floating Skill Popover (sits right above the Square Command Box) */
+/* Floating Skill Popover */
 .skill-popover {
   position: fixed;
-  right: 8px;
-  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 144px);
-  width: 196px;
+  right: 6px;
+  bottom: calc(max(6px, env(safe-area-inset-bottom)) + 114px);
+  width: 184px;
   z-index: 18;
-  padding: 8px;
-  border-radius: 11px;
+  padding: 7px;
+  border-radius: 10px;
   background: rgba(22, 15, 38, 0.96);
   border: 1.5px solid rgba(206, 146, 255, 0.85);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68);
 }
 
 .skill-pop-header {

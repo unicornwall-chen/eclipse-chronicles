@@ -1108,24 +1108,8 @@ class EclipseMobileGame {
 
     if (this.mode === "MOVE") {
       if (this.reachableCache?.destSet.has(k)) {
-        // Second tap on same destination confirms immediately!
-        if (this.pendingAction?.type === "MOVE" && this.pendingAction.gx === gx && this.pendingAction.gy === gy) {
-          await this.commitPendingAction();
-          return;
-        }
-        this.clearPendingAction();
-        this.pendingAction = { type: "MOVE", gx, gy };
-        this.cursorGroup.position.copy(tile.worldPos);
-        this.cursorGroup.visible = true;
-        const path = this.reconstructPath(this.reachableCache.cameFrom, k);
-        this.drawPathPreview(path);
-        const info = TERRAIN_INFO[tile.terrain] || TERRAIN_INFO.grass;
-        this.showConfirmBar(
-          `移動至 ${info.name}（高度 Lv.${tile.elevation}）`,
-          `防禦 +${info.def}｜閃避 +${info.evade}%（再點此格或按確認）`,
-          "✓ 確認移動",
-          false
-        );
+        // Instant 1-tap move! If player dislikes the spot, tap ↩ 撤銷 to return.
+        await this.executeMove(this.selectedUnit, gx, gy);
         return;
       }
 
@@ -1241,6 +1225,11 @@ class EclipseMobileGame {
     unit.hasMoved = true;
     this.mode = "IDLE";
     this.selectUnit(unit, false);
+    // Automatically enter attack mode if an enemy is in range so player can strike immediately!
+    const hasEnemyInRange = this.units.some((u) => u.alive && u.team !== unit.team && this.isInBasicAttackRange(unit, u));
+    if (hasEnemyInRange) {
+      this.enterAttackMode();
+    }
   }
 
   makeBasicSkill(attacker) {
