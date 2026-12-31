@@ -1,0 +1,25 @@
+{
+  "stages": [
+    {
+      "id": "ch00_border_skirmish",
+      "title": "序章：邊境哨站遭遇戰",
+      "size_label": "小型 (9×7)",
+      "party_label": "2 人小隊（萊恩、瑟拉菲娜）",
+      "description": "巡邏邊境時遭遇蝕影斥候突襲，適合快速上手移動、高地與光暗相剋。"
+    },
+    {
+      "id": "ch01_dawn_bridge",
+      "title": "第一章・第一幕：曙光橋的蝕影",
+      "size_label": "中型 (14×10)",
+      "party_label": "4 人小隊（+諾克斯、艾莉絲加入）",
+      "description": "跨越激流與石橋的陣地戰，與昔日導師・黑曜騎士凱爾文正面交鋒。"
+    },
+    {
+      "id": "ch01_fortress_siege",
+      "title": "第一章・終幕：晨曦要塞攻防戰",
+      "size_label": "大型 (18×12)",
+      "party_label": "6 人大隊（+加雷斯、莉亞加入）",
+      "description": "雙橋與五層要塞高地的大規模攻防戰，考驗分路包抄與遠近協同。"
+    }
+  ]
+}

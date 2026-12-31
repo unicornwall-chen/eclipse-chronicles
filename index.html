@@ -27,46 +27,69 @@
       </div>
       <div class="title-kicker">ECLIPSE CHRONICLES · HD-2D TACTICAL SRPG</div>
       <h1 class="game-title">蝕光紀元：聖影戰記</h1>
-      <p class="game-subtitle">2.5D 大頭小人 × 光明與黑暗 × 高低差棋盤戰略 RPG</p>
-      <div class="title-buttons">
-        <button id="btn-start-game" class="btn-primary">⚔ 開始第一章：曙光橋的蝕影</button>
-        <button id="btn-how-to-play" class="btn-secondary">📖 操作與系統說明</button>
+      <p class="game-subtitle">隨劇情推進與夥伴加入擴展戰場規模（小型 9×7 → 中型 14×10 → 大型 18×12）</p>
+
+      <div id="stage-cards" class="stage-cards"></div>
+
+      <div class="title-tips">
+        <span>🖱 <strong>左鍵</strong>：選取角色即顯示藍格，直接點擊藍格移動（含路徑預覽）</span>
+        <span>🎥 <strong>右鍵拖曳 / Q・E</strong> 旋轉｜<strong>WASD</strong> 平移｜<strong>滾輪</strong> 縮放｜<strong>ESC</strong> 取消</span>
       </div>
-      <div id="help-box" class="help-box hidden">
-        <ul>
-          <li><strong>左鍵點擊</strong>：選取我方角色、選擇移動／攻擊／技能目標格。</li>
-          <li><strong>右鍵拖曳 / Q・E</strong>：旋轉 2.5D HD-2D 戰場視角；<strong>滾輪</strong>縮放鏡頭；<strong>WASD / 方向鍵</strong>平移鏡頭。</li>
-          <li><strong>高低差優勢</strong>：每高 1 層傷害 +12%（最高 +36%），高地遠程射程 +1。</li>
-          <li><strong>光暗互剋</strong>：☀光與 ☾暗互相造成 1.25 倍傷害，善用職業與「切換裝備」即時調整戰術！</li>
-        </ul>
-      </div>
-      <div class="title-footer">與 Godot 4 專案共用同一套角色精靈、HD-2D 貼圖、職業／技能／裝備資料與第一章劇本</div>
     </div>
   </div>
 
   <!-- Top Battle HUD Bar -->
   <header id="top-bar" class="hud-panel hidden">
     <div class="top-left">
-      <span id="stage-title" class="stage-title">第一章・第一幕：曙光橋的蝕影</span>
-      <span id="victory-hint" class="victory-hint">勝利條件：擊敗黑曜騎士・凱爾文 或全滅敵軍</span>
+      <select id="stage-select" class="stage-select" title="快速切換不同規模的戰場地圖"></select>
+      <span id="victory-hint" class="victory-hint">勝利條件：擊敗敵軍</span>
     </div>
+
     <div class="top-center">
       <span id="turn-badge" class="badge badge-turn">第 1 回合</span>
       <span id="phase-badge" class="badge badge-player">我方回合</span>
-      <span id="weather-badge" class="badge badge-weather">天象：黃昏交界</span>
+      <span id="weather-badge" class="badge badge-weather">黃昏交界</span>
+      <div id="ally-roster" class="ally-roster" title="點擊頭像快速聚焦並選取我方角色"></div>
     </div>
+
     <div class="top-right">
-      <button id="btn-reset-cam" class="btn-small" title="重設視角">🎥 重設視角</button>
-      <button id="btn-end-turn" class="btn-end-turn">結束我方回合 ▶</button>
+      <button id="btn-reset-cam" class="btn-small" title="重設視角">🎥 重設</button>
+      <button id="btn-end-turn" class="btn-end-turn">結束回合 ▶</button>
     </div>
   </header>
 
-  <!-- Bottom-Left: Unit Status Card -->
+  <!-- Clear Mode Guidance Bar (Top-Center below Top Bar) -->
+  <div id="mode-hint-bar" class="mode-hint-bar hidden">
+    <span id="mode-hint-text">點擊我方角色或上方頭像開始行動</span>
+  </div>
+
+  <!-- Top-Right Compact Terrain Info Chip -->
+  <aside id="terrain-panel" class="hud-panel hidden">
+    <div class="terrain-row">
+      <span id="terrain-name" class="terrain-name">地形資訊</span>
+      <span id="terrain-elev" class="terrain-elev">高度 Lv.1</span>
+    </div>
+    <div id="terrain-details" class="terrain-details">移至棋盤格檢視防禦與高地加成</div>
+  </aside>
+
+  <!-- Combat Forecast Card (shown on hover when targeting an enemy) -->
+  <aside id="forecast-panel" class="hud-panel hidden">
+    <div class="forecast-title">⚔ 戰鬥傷害預測</div>
+    <div id="forecast-matchup" class="forecast-matchup">萊恩 → 蝕影步兵</div>
+    <div id="forecast-dmg" class="forecast-dmg">預計傷害：38</div>
+    <div id="forecast-hp" class="forecast-hp">目標 HP：88 → 50</div>
+    <div id="forecast-tags" class="forecast-tags"></div>
+  </aside>
+
+  <!-- Bottom-Left: Sleek Unit Status Card -->
   <section id="unit-panel" class="hud-panel hidden">
     <div class="unit-header">
       <img id="unit-portrait" class="portrait-img" alt="角色頭像" />
       <div class="unit-meta">
-        <div id="unit-name" class="unit-name">萊恩 Lv.3</div>
+        <div class="unit-title-row">
+          <span id="unit-name" class="unit-name">萊恩 Lv.3</span>
+          <span id="unit-status-pill" class="unit-status-pill">可行動</span>
+        </div>
         <div id="unit-class" class="unit-class">聖殿騎士 · ☀光</div>
         <div class="bar-row">
           <span class="bar-label">HP</span>
@@ -84,25 +107,19 @@
     <div id="unit-equip-summary" class="equip-summary"></div>
   </section>
 
-  <!-- Bottom-Center: Action & Skill Command Bar -->
-  <section id="action-panel" class="hud-panel hidden">
-    <div class="action-col">
+  <!-- Right-Side Floating Command Dock (never overlaps bottom unit card) -->
+  <aside id="action-panel" class="hud-panel hidden">
+    <div class="dock-section-title">行動指令</div>
+    <div class="action-grid">
       <button id="btn-move" class="cmd-btn">🏃 移動</button>
+      <button id="btn-undo-move" class="cmd-btn cmd-undo hidden">↩ 取消移動</button>
       <button id="btn-attack" class="cmd-btn">⚔ 普通攻擊</button>
       <button id="btn-equip" class="cmd-btn">🛡 切換裝備</button>
-      <button id="btn-wait" class="cmd-btn">⏳ 待機</button>
+      <button id="btn-wait" class="cmd-btn">⏳ 待機結束</button>
     </div>
-    <div class="skill-col">
-      <div class="skill-col-title">職業技能（點擊施放）</div>
-      <div id="skill-list" class="skill-list"></div>
-    </div>
-  </section>
-
-  <!-- Bottom-Right: Terrain Info Panel -->
-  <section id="terrain-panel" class="hud-panel hidden">
-    <div id="terrain-name" class="terrain-name">地形資訊</div>
-    <div id="terrain-details" class="terrain-details">將滑鼠移至棋盤格檢視高度與加成<br/>右鍵拖曳旋轉｜WASD 平移｜滾輪縮放</div>
-  </section>
+    <div class="dock-section-title" style="margin-top:8px;">職業技能</div>
+    <div id="skill-list" class="skill-list"></div>
+  </aside>
 
   <!-- Equipment Quick-Swap Modal -->
   <div id="equip-modal" class="modal-backdrop hidden">
@@ -134,7 +151,10 @@
   <!-- Phase / Victory Banner -->
   <div id="phase-banner" class="phase-banner hidden">
     <div id="phase-banner-text" class="phase-banner-text">我方回合</div>
-    <button id="btn-restart-battle" class="btn-primary hidden">🔄 重新挑戰第一章</button>
+    <div id="banner-actions" class="banner-actions hidden">
+      <button id="btn-next-stage" class="btn-primary hidden">▶ 前往下一戰役</button>
+      <button id="btn-restart-battle" class="btn-secondary">🔄 重新挑戰本關</button>
+    </div>
   </div>
 
   <script type="module" src="./web/game.js"></script>

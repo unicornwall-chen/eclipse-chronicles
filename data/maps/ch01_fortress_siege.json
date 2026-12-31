@@ -1,0 +1,193 @@
+{
+  "id": "ch01_fortress_siege",
+  "chapter": 1,
+  "size_label": "大型戰場 (18×12) · 6人全員集結",
+  "title": "第一章・終幕：晨曦要塞攻防戰",
+  "weather": "eclipse",
+  "victory_condition": "擊破要塞高地的黑曜將領・凱爾文 或全滅敵軍",
+  "defeat_condition": "我方全員陣亡",
+  "next_map_id": "",
+  "width": 18,
+  "height": 12,
+  "terrain_legend": {
+    "G": "grass",
+    "F": "forest",
+    "S": "stone",
+    "R": "ruins",
+    "B": "bridge",
+    "W": "water",
+    "L": "light_altar",
+    "D": "dark_rift"
+  },
+  "terrain_rows": [
+    "FFFGGGRRRWWWRRRDDD",
+    "FFGGGGRRRWWWRRRDDD",
+    "FGGLGGSSSWWWSSSDDG",
+    "GGSSSSSSSWWWSSSSGG",
+    "GSSSSSSBBBBBBSSSSG",
+    "GSSSSSSBBBBBBSSSSG",
+    "GGSSSSSSSWWWSSSSGG",
+    "FFGGGGSSSWWWSSSDGG",
+    "FFFGGGRRRWWWRRDDGG",
+    "FFGGGGGSSWWWSGDDGF",
+    "FGGGGGGSSBBBSSGGFF",
+    "FFFGGGGGGWWWGGGFFF"
+  ],
+  "elevation_rows": [
+    [2,2,2,3,3,4,4,4,0,0,0,4,4,4,4,5,5,5],
+    [2,2,2,2,3,3,3,3,0,0,0,3,3,4,4,4,5,5],
+    [1,2,2,2,2,2,2,2,0,0,0,2,3,3,4,4,4,4],
+    [1,1,2,2,2,2,2,2,0,0,0,2,2,3,3,3,4,4],
+    [1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3],
+    [1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3],
+    [1,1,1,2,2,2,2,2,0,0,0,2,2,3,3,3,4,4],
+    [1,1,1,1,2,2,2,2,0,0,0,2,3,3,3,4,4,4],
+    [1,1,1,1,1,2,3,3,0,0,0,3,3,3,4,4,4,3],
+    [1,1,1,1,1,2,2,2,0,0,0,2,2,3,3,3,3,2],
+    [1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2],
+    [1,1,1,1,1,1,1,1,0,0,0,1,2,2,2,2,2,1]
+  ],
+  "units": [
+    {
+      "unit_id": "raien",
+      "name": "萊恩",
+      "class_id": "paladin",
+      "team": "player",
+      "level": 4,
+      "x": 4,
+      "y": 4,
+      "equipment": {"weapon": "dawn_blade", "armor": "silver_plate", "accessory": "sun_crest"}
+    },
+    {
+      "unit_id": "seraphina",
+      "name": "瑟拉菲娜",
+      "class_id": "priestess",
+      "team": "player",
+      "level": 4,
+      "x": 3,
+      "y": 5,
+      "equipment": {"weapon": "radiant_staff", "armor": "star_robe", "accessory": ""}
+    },
+    {
+      "unit_id": "nox",
+      "name": "諾克斯",
+      "class_id": "shadow_blade",
+      "team": "player",
+      "level": 4,
+      "x": 4,
+      "y": 2,
+      "equipment": {"weapon": "night_daggers", "armor": "shadow_cloak", "accessory": "wing_boots"}
+    },
+    {
+      "unit_id": "eris",
+      "name": "艾莉絲",
+      "class_id": "arcane_mage",
+      "team": "player",
+      "level": 4,
+      "x": 2,
+      "y": 4,
+      "equipment": {"weapon": "astral_codex", "armor": "star_robe", "accessory": ""}
+    },
+    {
+      "unit_id": "gareth",
+      "name": "加雷斯",
+      "class_id": "dragon_lancer",
+      "team": "player",
+      "level": 4,
+      "x": 5,
+      "y": 9,
+      "equipment": {"weapon": "dawn_blade", "armor": "silver_plate", "accessory": ""}
+    },
+    {
+      "unit_id": "lia",
+      "name": "莉亞",
+      "class_id": "holy_ranger",
+      "team": "player",
+      "level": 4,
+      "x": 3,
+      "y": 8,
+      "equipment": {"weapon": "", "armor": "shadow_cloak", "accessory": "eclipse_ring"}
+    },
+    {
+      "unit_id": "kelvin_fortress",
+      "name": "凱爾文",
+      "class_id": "dark_knight",
+      "team": "enemy",
+      "is_boss": true,
+      "level": 5,
+      "x": 15,
+      "y": 4,
+      "equipment": {"weapon": "obsidian_greatsword", "armor": "silver_plate", "accessory": "eclipse_ring"}
+    },
+    {
+      "unit_id": "fort_sol_1",
+      "name": "蝕影重兵甲",
+      "class_id": "dark_soldier",
+      "team": "enemy",
+      "level": 3,
+      "x": 12,
+      "y": 4,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "fort_sol_2",
+      "name": "蝕影重兵乙",
+      "class_id": "dark_soldier",
+      "team": "enemy",
+      "level": 3,
+      "x": 12,
+      "y": 5,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "fort_sol_3",
+      "name": "蝕影橋衛",
+      "class_id": "dark_soldier",
+      "team": "enemy",
+      "level": 3,
+      "x": 12,
+      "y": 10,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "fort_arc_1",
+      "name": "高塔暗弓甲",
+      "class_id": "dark_archer",
+      "team": "enemy",
+      "level": 3,
+      "x": 14,
+      "y": 1,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "fort_arc_2",
+      "name": "高塔暗弓乙",
+      "class_id": "dark_archer",
+      "team": "enemy",
+      "level": 3,
+      "x": 14,
+      "y": 8,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "fort_mage_1",
+      "name": "暗月祭司甲",
+      "class_id": "dark_mage",
+      "team": "enemy",
+      "level": 4,
+      "x": 15,
+      "y": 2,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "fort_mage_2",
+      "name": "暗月祭司乙",
+      "class_id": "dark_mage",
+      "team": "enemy",
+      "level": 4,
+      "x": 15,
+      "y": 7,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    }
+  ]
+}

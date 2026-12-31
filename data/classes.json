@@ -47,6 +47,30 @@
     "attack_range": 3,
     "skills": ["starfall_meteor", "frost_bind", "astral_bolt"]
   },
+  "dragon_lancer": {
+    "id": "dragon_lancer",
+    "name": "龍槍衛士",
+    "element": "light",
+    "sprite": "hero_paladin",
+    "description": "手持長槍的高機動破陣騎士，具備 2 格長槍突刺與破甲範圍技。",
+    "base_stats": {"hp": 122, "mp": 38, "atk": 28, "mag": 10, "def": 16, "res": 11, "spd": 13, "crit": 15},
+    "move": 5,
+    "jump": 2,
+    "attack_range": 2,
+    "skills": ["holy_slash", "radiant_judgment", "aegis_vow"]
+  },
+  "holy_ranger": {
+    "id": "holy_ranger",
+    "name": "聖弓遊俠",
+    "element": "light",
+    "sprite": "dark_archer",
+    "description": "擅長佔領高地的遠程神射手，在高處可壓制大片戰場。",
+    "base_stats": {"hp": 82, "mp": 42, "atk": 27, "mag": 14, "def": 10, "res": 14, "spd": 16, "crit": 22},
+    "move": 4,
+    "jump": 3,
+    "attack_range": 4,
+    "skills": ["shadow_arrow", "radiant_pillar"]
+  },
   "dark_knight": {
     "id": "dark_knight",
     "name": "黑曜騎士",

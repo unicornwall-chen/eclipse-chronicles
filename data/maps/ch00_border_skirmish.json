@@ -1,0 +1,92 @@
+{
+  "id": "ch00_border_skirmish",
+  "chapter": 0,
+  "size_label": "小型戰場 (9×7) · 2人初始小隊",
+  "title": "序章：邊境哨站遭遇戰",
+  "weather": "day",
+  "victory_condition": "擊退所有蝕影斥候（共 3 名）",
+  "defeat_condition": "我方全員陣亡",
+  "next_map_id": "ch01_dawn_bridge",
+  "width": 9,
+  "height": 7,
+  "terrain_legend": {
+    "G": "grass",
+    "F": "forest",
+    "S": "stone",
+    "R": "ruins",
+    "B": "bridge",
+    "W": "water",
+    "L": "light_altar",
+    "D": "dark_rift"
+  },
+  "terrain_rows": [
+    "FFGGRRGFF",
+    "FGLGGGDGF",
+    "GGSSSSSGG",
+    "SSSSSSSSS",
+    "GGSSSSSGG",
+    "FGGGGGGFF",
+    "FFFGGGFFF"
+  ],
+  "elevation_rows": [
+    [2,2,2,3,3,2,2,2,2],
+    [1,2,2,2,2,2,2,1,1],
+    [1,1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1,1],
+    [1,1,2,2,2,2,1,1,1],
+    [2,2,2,2,2,2,2,1,1]
+  ],
+  "units": [
+    {
+      "unit_id": "raien",
+      "name": "萊恩",
+      "class_id": "paladin",
+      "team": "player",
+      "level": 2,
+      "x": 2,
+      "y": 3,
+      "equipment": {"weapon": "dawn_blade", "armor": "silver_plate", "accessory": "sun_crest"}
+    },
+    {
+      "unit_id": "seraphina",
+      "name": "瑟拉菲娜",
+      "class_id": "priestess",
+      "team": "player",
+      "level": 2,
+      "x": 1,
+      "y": 2,
+      "equipment": {"weapon": "radiant_staff", "armor": "star_robe", "accessory": ""}
+    },
+    {
+      "unit_id": "scout_1",
+      "name": "蝕影斥候甲",
+      "class_id": "dark_soldier",
+      "team": "enemy",
+      "level": 1,
+      "x": 6,
+      "y": 3,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "scout_2",
+      "name": "蝕影斥候乙",
+      "class_id": "dark_soldier",
+      "team": "enemy",
+      "level": 1,
+      "x": 7,
+      "y": 4,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "scout_arc",
+      "name": "幽影哨兵",
+      "class_id": "dark_archer",
+      "team": "enemy",
+      "level": 1,
+      "x": 7,
+      "y": 1,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    }
+  ]
+}

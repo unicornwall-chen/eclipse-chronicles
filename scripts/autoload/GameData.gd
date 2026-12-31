@@ -5,8 +5,8 @@ extends Node
 var classes: Dictionary = {}
 var skills: Dictionary = {}
 var equipment: Dictionary = {}
-var current_map_id: String = "ch01_dawn_bridge"
-var current_weather: String = "dusk" # "day", "dusk", "eclipse"
+var current_map_id: String = "ch00_border_skirmish"
+var current_weather: String = "day" # "day", "dusk", "eclipse"
 
 ## Shared party inventory (unequipped items ready for tactical swapping)
 var party_inventory: Array[String] = [
