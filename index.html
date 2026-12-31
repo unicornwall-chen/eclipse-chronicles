@@ -20,7 +20,7 @@
   <div id="canvas-container"></div>
   <div id="floating-layer"></div>
 
-  <!-- Title Screen Overlay (Mobile-First) -->
+  <!-- Title Screen Overlay -->
   <div id="title-screen" class="overlay-screen">
     <div class="title-card">
       <div class="eclipse-emblem">
@@ -29,51 +29,34 @@
       </div>
       <div class="title-kicker">ECLIPSE CHRONICLES · MOBILE 2.5D SRPG</div>
       <h1 class="game-title">蝕光紀元：聖影戰記</h1>
-      <p class="game-subtitle">手機觸控專用 2.5D 棋盤戰略 RPG（隨劇情擴展小／中／大型戰場）</p>
+      <p class="game-subtitle">手機觸控專用 2.5D 棋盤戰略 RPG（小／中／大型戰場）</p>
 
       <div id="stage-cards" class="stage-cards"></div>
 
       <div class="title-tips">
-        <div>👆 <strong>單指點擊</strong>：點藍格預覽路徑，再點一次或按「確認」執行（防誤觸）</div>
-        <div>✋ <strong>單指拖曳</strong>：平移戰場｜<strong>雙指縮放</strong>：放大縮小｜右上角按鈕旋轉視角</div>
+        <div>👆 <strong>點擊</strong>：點藍格預覽路徑，再點一次或按「確認」執行</div>
+        <div>✋ <strong>單指拖曳</strong>：平移地圖｜<strong>雙指左右滑 / 右側按鈕</strong>：自由旋轉角度｜<strong>雙指開合</strong>：縮放</div>
       </div>
     </div>
   </div>
 
-  <!-- Top Mobile HUD Header -->
+  <!-- Ultra-Slim Single-Row Top Bar (Only ~44px tall — never blocks top units!) -->
   <header id="top-bar" class="hidden">
-    <div class="top-row-1">
-      <select id="stage-select" class="stage-select" aria-label="切換關卡"></select>
-      <div class="top-badges">
-        <span id="turn-badge" class="badge badge-turn">T1</span>
-        <span id="phase-badge" class="badge badge-player">我方</span>
-      </div>
-      <button id="btn-end-turn" class="btn-end-turn">結束回合</button>
-    </div>
-    <div class="top-row-2">
-      <div id="ally-roster" class="ally-roster"></div>
-    </div>
+    <select id="stage-select" class="stage-select" aria-label="切換關卡"></select>
+    <span id="turn-badge" class="badge badge-turn">T1</span>
+    <span id="phase-badge" class="badge badge-player">我方</span>
+    <button id="btn-end-turn" class="btn-end-turn">結束回合</button>
   </header>
 
-  <!-- Floating Camera & Terrain Controls (Top-Right under header) -->
+  <!-- Right-Edge Translucent Camera Controls (Middle-Right, never blocks top characters!) -->
   <div id="cam-controls" class="cam-controls hidden">
-    <div class="cam-btn-row">
-      <button id="btn-rot-left" class="cam-btn" aria-label="向左旋轉">⟲</button>
-      <button id="btn-rot-right" class="cam-btn" aria-label="向右旋轉">⟳</button>
-      <button id="btn-focus-unit" class="cam-btn" aria-label="聚焦角色">🎯</button>
-    </div>
-    <div id="terrain-chip" class="terrain-chip">
-      <span id="terrain-name">點選格子檢視地形</span>
-      <span id="terrain-elev" class="terrain-elev">Lv.-</span>
-    </div>
+    <button id="btn-cam-mode" class="cam-btn cam-mode-btn" title="切換單指平移／單指旋轉">✋</button>
+    <button id="btn-rot-left" class="cam-btn" aria-label="向左旋轉">⟲</button>
+    <button id="btn-rot-right" class="cam-btn" aria-label="向右旋轉">⟳</button>
+    <button id="btn-focus-unit" class="cam-btn" aria-label="聚焦角色">🎯</button>
   </div>
 
-  <!-- Mode Guidance Toast (Compact) -->
-  <div id="mode-hint-bar" class="mode-hint-bar hidden">
-    <span id="mode-hint-text">點擊我方角色開始行動</span>
-  </div>
-
-  <!-- Mobile Tap-Confirm & Combat Forecast Bar (appears right above bottom dock) -->
+  <!-- Mobile Tap-Confirm & Combat Forecast Bar (right above bottom dock) -->
   <div id="confirm-bar" class="confirm-bar hidden">
     <div class="confirm-info">
       <div id="confirm-title" class="confirm-title">預計傷害：38</div>
@@ -85,10 +68,19 @@
     </div>
   </div>
 
-  <!-- Unified Bottom Thumb-Zone Dock (Zero Overlap on Portrait & Landscape Mobile) -->
+  <!-- Unified Bottom Thumb-Zone Dock (Ally Roster + Hint + Unit Info + Commands) -->
   <section id="bottom-dock" class="bottom-dock hidden">
-    <!-- Selected Unit Strip -->
-    <div id="unit-strip" class="unit-strip">
+    <!-- Compact Status & Ally Switcher Row -->
+    <div class="dock-top-strip">
+      <div id="ally-roster" class="ally-roster"></div>
+      <div id="terrain-chip" class="terrain-chip">
+        <span id="terrain-name">草地</span>
+        <span id="terrain-elev" class="terrain-elev">Lv.1</span>
+      </div>
+    </div>
+
+    <!-- Selected Unit Strip (hidden if no unit selected) -->
+    <div id="unit-strip" class="unit-strip hidden">
       <img id="unit-portrait" class="portrait-img" alt="頭像" />
       <div class="unit-meta">
         <div class="unit-title-row">
@@ -126,9 +118,12 @@
       <button id="btn-equip" class="touch-cmd touch-eq">🛡 裝備</button>
       <button id="btn-wait" class="touch-cmd touch-wait">⏳ 待機</button>
     </div>
+
+    <!-- Inline 1-line guidance hint (never blocks battlefield!) -->
+    <div id="mode-hint-text" class="mode-hint-inline">點擊藍色格預覽移動，單指拖曳平移，右側 ✋/🔄 切換旋轉</div>
   </section>
 
-  <!-- Equipment Quick-Swap Modal (Mobile Sheet) -->
+  <!-- Equipment Quick-Swap Modal -->
   <div id="equip-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">

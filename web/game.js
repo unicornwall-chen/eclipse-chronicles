@@ -49,8 +49,10 @@ class EclipseMobileGame {
     this.targetCamPivot = new THREE.Vector3(4, 1.0, 3);
     this.camYaw = -35 * (Math.PI / 180);
     this.targetCamYaw = -35 * (Math.PI / 180);
-    this.camPitch = 42 * (Math.PI / 180);
+    this.camPitch = 40 * (Math.PI / 180);
+    this.targetCamPitch = 40 * (Math.PI / 180);
     this.camDistance = 12.0;
+    this.camDragMode = "pan"; // "pan" or "rotate"
 
     // Multi-touch pointer tracking
     this.activePointers = new Map(); // pointerId -> {x, y}
@@ -58,7 +60,7 @@ class EclipseMobileGame {
     this.dragMoved = 0;
     this.wasMultiTouch = false;
     this.lastPinchDist = 0;
-    this.lastPinchAngle = 0;
+    this.lastPinchMid = null;
 
     this.tileMap = new Map();
     this.tileMeshes = [];
@@ -468,6 +470,13 @@ class EclipseMobileGame {
     document.getElementById("btn-end-turn").onclick = () => {
       if (this.isPlayerPhase && this.mode !== "BUSY" && !this.battleEnded) this.startEnemyPhase();
     };
+    document.getElementById("btn-cam-mode").onclick = () => {
+      this.camDragMode = this.camDragMode === "pan" ? "rotate" : "pan";
+      const btn = document.getElementById("btn-cam-mode");
+      btn.textContent = this.camDragMode === "rotate" ? "🔄" : "✋";
+      btn.classList.toggle("rotate-active", this.camDragMode === "rotate");
+      this.setModeHint(this.camDragMode === "rotate" ? "🔄 旋轉模式：單指左右滑轉動角度、上下滑調整俯角" : "✋ 平移模式：單指拖曳移動地圖、雙指左右滑可旋轉");
+    };
     document.getElementById("btn-rot-left").onclick = () => { this.targetCamYaw += Math.PI / 4; };
     document.getElementById("btn-rot-right").onclick = () => { this.targetCamYaw -= Math.PI / 4; };
     document.getElementById("btn-focus-unit").onclick = () => {
@@ -505,10 +514,10 @@ class EclipseMobileGame {
   }
 
   /**
-   * Unified Pointer Events handler for iOS Safari / Android Chrome touchscreens!
-   * - 1-finger tap (moved <= 14px): Tap tile or unit
-   * - 1-finger drag (moved > 14px): Smoothly pan battlefield camera
-   * - 2-finger pinch & twist: Zoom & rotate 2.5D camera
+   * Unified Mobile Pointer Events:
+   * - 1-finger tap (<= 14px): Tap tile/unit
+   * - 1-finger drag: Pan map (or Rotate 360° + Tilt Pitch when 🔄 mode is active)
+   * - 2-finger pinch: Zoom; 2-finger slide left/right: Rotate 360°; 2-finger slide up/down: Tilt Pitch
    */
   bindTouchGestures() {
     const dom = this.renderer.domElement;
@@ -528,7 +537,7 @@ class EclipseMobileGame {
         this.wasMultiTouch = true;
         const pts = Array.from(this.activePointers.values());
         this.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-        this.lastPinchAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+        this.lastPinchMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
       }
     });
 
@@ -542,31 +551,37 @@ class EclipseMobileGame {
       if (this.activePointers.size === 1 && !this.wasMultiTouch) {
         this.dragMoved += Math.hypot(dx, dy);
         if (this.dragMoved > 10) {
-          // 1-Finger Pan across the tactical board
-          const panScale = this.camDistance * 0.00145;
-          const right = new THREE.Vector3(Math.cos(this.camYaw), 0, -Math.sin(this.camYaw));
-          const forward = new THREE.Vector3(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw));
-          this.targetCamPivot.addScaledVector(right, -dx * panScale);
-          this.targetCamPivot.addScaledVector(forward, dy * panScale * 1.25);
-          this.targetCamPivot.x = Math.max(-0.5, Math.min(this.mapData.width - 0.5, this.targetCamPivot.x));
-          this.targetCamPivot.z = Math.max(-0.5, Math.min(this.mapData.height - 0.5, this.targetCamPivot.z));
+          if (this.camDragMode === "rotate") {
+            // Single-finger smooth 360° orbit + pitch tilt
+            this.targetCamYaw -= dx * 0.0085;
+            this.targetCamPitch = Math.max(0.38, Math.min(1.18, this.targetCamPitch + dy * 0.006));
+          } else {
+            // Single-finger pan with generous margins so edge units can be centered!
+            const panScale = this.camDistance * 0.0015;
+            const right = new THREE.Vector3(Math.cos(this.camYaw), 0, -Math.sin(this.camYaw));
+            const forward = new THREE.Vector3(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw));
+            this.targetCamPivot.addScaledVector(right, -dx * panScale);
+            this.targetCamPivot.addScaledVector(forward, dy * panScale * 1.25);
+            this.targetCamPivot.x = Math.max(-2.5, Math.min(this.mapData.width + 1.5, this.targetCamPivot.x));
+            this.targetCamPivot.z = Math.max(-2.5, Math.min(this.mapData.height + 1.5, this.targetCamPivot.z));
+          }
         }
       } else if (this.activePointers.size === 2) {
         const pts = Array.from(this.activePointers.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-        const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+        const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
         if (this.lastPinchDist > 0) {
-          const deltaDist = dist - this.lastPinchDist;
-          this.camDistance = Math.max(6.8, Math.min(24.0, this.camDistance - deltaDist * 0.025));
+          this.camDistance = Math.max(6.8, Math.min(24.0, this.camDistance - (dist - this.lastPinchDist) * 0.025));
         }
-        let dAngle = angle - this.lastPinchAngle;
-        if (dAngle > Math.PI) dAngle -= Math.PI * 2;
-        if (dAngle < -Math.PI) dAngle += Math.PI * 2;
-        if (Math.abs(dAngle) < 0.4) {
-          this.targetCamYaw -= dAngle * 0.9;
+        if (this.lastPinchMid) {
+          const mdx = mid.x - this.lastPinchMid.x;
+          const mdy = mid.y - this.lastPinchMid.y;
+          // Two-finger horizontal slide rotates yaw smoothly; vertical slide adjusts pitch!
+          this.targetCamYaw -= mdx * 0.009;
+          this.targetCamPitch = Math.max(0.38, Math.min(1.18, this.targetCamPitch + mdy * 0.006));
         }
         this.lastPinchDist = dist;
-        this.lastPinchAngle = angle;
+        this.lastPinchMid = mid;
       }
     });
 
@@ -582,13 +597,13 @@ class EclipseMobileGame {
         this.tapStart = null;
         this.dragMoved = 0;
         this.lastPinchDist = 0;
+        this.lastPinchMid = null;
       }
     };
 
     dom.addEventListener("pointerup", handlePointerEnd);
     dom.addEventListener("pointercancel", handlePointerEnd);
 
-    // Fallback wheel zoom if someone tests on a tablet/trackpad
     dom.addEventListener("wheel", (e) => {
       if (this.mode === "TITLE") return;
       this.camDistance = Math.max(6.8, Math.min(24.0, this.camDistance + e.deltaY * 0.01));
@@ -604,7 +619,7 @@ class EclipseMobileGame {
     document.getElementById("phase-banner").classList.add("hidden");
     document.getElementById("top-bar").classList.remove("hidden");
     document.getElementById("cam-controls").classList.remove("hidden");
-    document.getElementById("mode-hint-bar").classList.remove("hidden");
+    document.getElementById("bottom-dock").classList.remove("hidden");
 
     await this.loadStageDataOnly(stageId);
     document.getElementById("stage-select").value = stageId;
@@ -785,13 +800,16 @@ class EclipseMobileGame {
   selectUnit(unit, autoMove = false) {
     this.selectedUnit = unit;
     this.clearHighlights();
-    const dock = document.getElementById("bottom-dock");
+    const unitStrip = document.getElementById("unit-strip");
+    const statsDrawer = document.getElementById("unit-stats-drawer");
     const cmdStrip = document.getElementById("command-strip");
 
     if (!unit) {
       this.selectedRing.visible = false;
-      dock.classList.add("hidden");
-      this.setModeHint("點擊我方角色或上方名字列開始行動");
+      unitStrip.classList.add("hidden");
+      statsDrawer.classList.add("hidden");
+      cmdStrip.classList.add("hidden");
+      this.setModeHint("點擊我方角色或下方角色列開始行動（右側 🔄 可切換單指旋轉）");
       this.renderAllyRoster();
       return;
     }
@@ -799,7 +817,7 @@ class EclipseMobileGame {
     this.updateTerrainChip(unit.gx, unit.gy);
     this.selectedRing.position.set(unit.group.position.x, unit.group.position.y + 0.04, unit.group.position.z);
     this.selectedRing.visible = true;
-    dock.classList.remove("hidden");
+    unitStrip.classList.remove("hidden");
 
     const maxHp = this.getStat(unit, "hp");
     const maxMp = this.getStat(unit, "mp");
@@ -1639,9 +1657,10 @@ class EclipseMobileGame {
       this.targetCamYaw += dt * 0.14;
     }
 
-    // Smooth camera damping for mobile pan & 45° button rotation
+    // Smooth camera damping for mobile pan, pitch tilt & 360° rotation
     this.camPivot.lerp(this.targetCamPivot, Math.min(1, dt * 10.0));
     this.camYaw += (this.targetCamYaw - this.camYaw) * Math.min(1, dt * 10.0);
+    this.camPitch += (this.targetCamPitch - this.camPitch) * Math.min(1, dt * 10.0);
     this.updateCamera();
 
     const cone = this.cursorGroup.getObjectByName("pointerCone");
