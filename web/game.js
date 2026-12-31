@@ -752,15 +752,6 @@ class EclipseMobileGame {
       document.getElementById("equip-modal").classList.add("hidden");
     };
 
-    document.getElementById("btn-confirm-cancel").onclick = () => {
-      this.audio.playSfx("ui_cancel");
-      this.clearPendingAction();
-    };
-    document.getElementById("btn-confirm-ok").onclick = () => {
-      this.audio.playSfx("ui_confirm");
-      this.commitPendingAction();
-    };
-
     document.getElementById("btn-skip-dialogue").onclick = (e) => {
       e.stopPropagation();
       this.audio.playSfx("ui_cancel");
@@ -993,29 +984,6 @@ class EclipseMobileGame {
     this.clearPathPreview();
     this.clearAoePreview();
     this.cursorGroup.visible = false;
-    document.getElementById("confirm-bar").classList.add("hidden");
-  }
-
-  showConfirmBar(title, sub, okLabel, isCombat = false) {
-    const bar = document.getElementById("confirm-bar");
-    bar.classList.remove("hidden");
-    bar.classList.toggle("combat", isCombat);
-    document.getElementById("confirm-title").textContent = title;
-    document.getElementById("confirm-sub").textContent = sub;
-    document.getElementById("btn-confirm-ok").textContent = okLabel;
-  }
-
-  async commitPendingAction() {
-    if (!this.pendingAction || this.mode === "BUSY") return;
-    const act = this.pendingAction;
-    this.clearPendingAction();
-    if (act.type === "MOVE") {
-      await this.executeMove(this.selectedUnit, act.gx, act.gy);
-    } else if (act.type === "ATTACK") {
-      await this.executeBasicAttack(this.selectedUnit, act.targetUnit);
-    } else if (act.type === "SKILL") {
-      await this.executeSkill(this.selectedUnit, act.skillId, act.gx, act.gy);
-    }
   }
 
   drawPathPreview(path) {
@@ -1348,95 +1316,42 @@ class EclipseMobileGame {
   }
 
   /**
-   * Mobile Two-Step Tap Handler:
-   * - Tap 1 on a valid move/attack/skill tile: previews path/AoE & opens Confirm Bar with Damage Forecast.
-   * - Tap 2 on the SAME tile (or tap the big Confirm button): executes immediately!
+   * Direct 1-Tap Mobile Action Handler — Zero confirmation strips:
+   * - MOVE mode: Tap blue tile to move immediately (use ↩ 撤銷 to undo), or tap red enemy in range to attack immediately.
+   * - ATTACK mode: Tap red enemy to attack immediately.
+   * - SKILL mode: Tap highlighted tile to cast skill immediately.
    */
   async onBoardTap(gx, gy, clickedUnit) {
     this.updateTerrainChip(gx, gy);
-    const tile = this.tileMap.get(keyOf(gx, gy));
     const k = keyOf(gx, gy);
 
     if (this.mode === "MOVE") {
       if (this.reachableCache?.destSet.has(k)) {
-        // Instant 1-tap move! If player dislikes the spot, tap ↩ 撤銷 to return.
         await this.executeMove(this.selectedUnit, gx, gy);
         return;
       }
-
-      // Direct attack preview if tapping an enemy in range while in MOVE mode
       if (clickedUnit && clickedUnit.team !== this.selectedUnit.team && this.isInBasicAttackRange(this.selectedUnit, clickedUnit)) {
-        if (this.pendingAction?.type === "ATTACK" && this.pendingAction.targetUnit === clickedUnit) {
-          await this.commitPendingAction();
-          return;
-        }
-        this.previewAttackConfirm(clickedUnit, this.makeBasicSkill(this.selectedUnit), "ATTACK", gx, gy);
+        await this.executeBasicAttack(this.selectedUnit, clickedUnit);
         return;
       }
     } else if (this.mode === "ATTACK") {
       if (this.targetTiles.has(k) && clickedUnit && clickedUnit.team !== this.selectedUnit.team) {
-        if (this.pendingAction?.type === "ATTACK" && this.pendingAction.targetUnit === clickedUnit) {
-          await this.commitPendingAction();
-          return;
-        }
-        this.previewAttackConfirm(clickedUnit, this.makeBasicSkill(this.selectedUnit), "ATTACK", gx, gy);
+        await this.executeBasicAttack(this.selectedUnit, clickedUnit);
         return;
       }
     } else if (this.mode === "SKILL") {
       if (this.targetTiles.has(k)) {
-        if (this.pendingAction?.type === "SKILL" && this.pendingAction.gx === gx && this.pendingAction.gy === gy) {
-          await this.commitPendingAction();
-          return;
-        }
-        const s = this.skills[this.activeSkillId];
-        this.clearPendingAction();
-        this.pendingAction = { type: "SKILL", skillId: this.activeSkillId, gx, gy };
-        this.cursorGroup.position.copy(tile.worldPos);
-        this.cursorGroup.visible = true;
-        if (s.aoe_radius > 0) this.drawAoePreview(gx, gy, s.aoe_radius);
-
-        if (s.type === "damage" && clickedUnit && clickedUnit.team !== this.selectedUnit.team) {
-          const f = this.calcDamage(this.selectedUnit, clickedUnit, s, true);
-          const rem = Math.max(0, clickedUnit.hp - f.amount);
-          const extra = [f.elevDiff > 0 ? `高地+${Math.min(36, f.elevDiff * 12)}%` : "", f.elemAdv ? "光暗1.25x" : "", `暴擊${f.critChance}%`].filter(Boolean).join("｜");
-          this.showConfirmBar(`✨ ${s.name} ➔ ${clickedUnit.name}（傷害 ${f.amount}）`, `HP ${clickedUnit.hp}→${rem}｜${extra}`, "✨ 確認施放", true);
-        } else if (s.type === "heal") {
-          const healAmt = Math.max(15, Math.round((this.getStat(this.selectedUnit, "mag") * 1.3 + 12) * (s.power || 1.4)));
-          this.showConfirmBar(`✨ ${s.name}（預計回復 +${healAmt} HP）`, s.aoe_radius > 0 ? "橘色範圍內友軍皆受惠" : "治療指定友軍", "✨ 確認治療", false);
-        } else {
-          this.showConfirmBar(`✨ 施放【${s.name}】於 (${gx},${gy})`, s.description, "✨ 確認施放", s.type === "damage");
-        }
+        await this.executeSkill(this.selectedUnit, this.activeSkillId, gx, gy);
         return;
       }
     }
 
-    // Otherwise select tapped unit (or clear selection)
     if (clickedUnit) {
+      this.audio.playSfx("ui_tap_tile");
       this.selectUnit(clickedUnit, clickedUnit.team === "player" && !clickedUnit.hasMoved);
     } else {
       this.selectUnit(null);
     }
-  }
-
-  previewAttackConfirm(defender, skill, type, gx, gy) {
-    this.clearPendingAction();
-    this.pendingAction = { type, targetUnit: defender, gx, gy };
-    const tile = this.tileMap.get(keyOf(gx, gy));
-    this.cursorGroup.position.copy(tile.worldPos);
-    this.cursorGroup.visible = true;
-    const f = this.calcDamage(this.selectedUnit, defender, skill, true);
-    const rem = Math.max(0, defender.hp - f.amount);
-    const tags = [];
-    if (f.elevDiff > 0) tags.push(`高地+${Math.min(36, f.elevDiff * 12)}%`);
-    else if (f.elevDiff < 0) tags.push(`低地${Math.max(-30, f.elevDiff * 10)}%`);
-    if (f.elemAdv) tags.push("光暗1.25x");
-    tags.push(`暴擊${f.critChance}%`);
-    this.showConfirmBar(
-      `⚔ 攻擊 ${defender.name}（預計傷害 ${f.amount}）`,
-      `HP ${defender.hp} → ${rem}${rem === 0 ? "【擊倒】" : ""}｜${tags.join("｜")}`,
-      "⚔ 確認攻擊",
-      true
-    );
   }
 
   async animateMoveAlongPath(unit, path) {

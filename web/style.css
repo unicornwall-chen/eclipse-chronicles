@@ -173,33 +173,6 @@ html, body {
 .cam-btn:active { transform: scale(0.9); background: rgba(74, 58, 126, 0.96); }
 .cam-btn.rotate-active { background: rgba(184, 92, 255, 0.9); border-color: #fff; box-shadow: 0 0 10px rgba(196, 120, 255, 0.75); }
 
-/* Floating Combat Forecast Pill (only for Attack/Skill) */
-.confirm-bar {
-  position: fixed;
-  left: 6px;
-  right: 6px;
-  bottom: calc(max(6px, env(safe-area-inset-bottom)) + 114px);
-  z-index: 16;
-  padding: 6px 9px;
-  border-radius: 10px;
-  background: rgba(20, 14, 34, 0.94);
-  border: 1.5px solid #ffe270;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.confirm-bar.combat { border-color: #ff637d; background: rgba(38, 14, 26, 0.95); }
-.confirm-info { flex: 1; min-width: 0; }
-.confirm-title { font-size: 12.5px; font-weight: 800; color: #ffe47a; }
-.confirm-sub { font-size: 10.5px; color: #e2daf0; margin-top: 1px; }
-.confirm-actions { display: flex; gap: 5px; flex-shrink: 0; }
-.btn-cancel-sm { width: 32px; height: 32px; border-radius: 7px; font-size: 13px; font-weight: 700; color: #e2dcf0; background: rgba(68, 60, 96, 0.92); border: 1px solid rgba(188, 168, 236, 0.45); }
-.btn-confirm-ok { height: 32px; padding: 0 12px; border-radius: 7px; font-size: 12.5px; font-weight: 800; color: #12180c; background: linear-gradient(135deg, #6effa8, #28c76f); border: 1px solid #b8ffd6; }
-.confirm-bar.combat .btn-confirm-ok { color: #fff; background: linear-gradient(135deg, #ff5e78, #d92647); border-color: #ffa8b6; }
-
 /* Bottom-Left: Ultra-Compact Mini Unit Card (~68px tall) */
 .mini-unit-card {
   position: fixed;
