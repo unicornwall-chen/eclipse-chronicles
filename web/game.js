@@ -479,22 +479,45 @@ class EclipseMobileGame {
     };
     document.getElementById("btn-rot-left").onclick = () => { this.targetCamYaw += Math.PI / 4; };
     document.getElementById("btn-rot-right").onclick = () => { this.targetCamYaw -= Math.PI / 4; };
-    document.getElementById("btn-focus-unit").onclick = () => {
-      const focusTarget = this.selectedUnit || this.units.find((u) => u.alive && u.team === "player" && !u.hasActed) || this.units[0];
-      if (focusTarget) this.focusCameraOn(focusTarget.gx, focusTarget.gy);
+    document.getElementById("btn-focus-unit").onclick = () => this.cycleNextAlly();
+    document.getElementById("btn-next-ally").onclick = () => this.cycleNextAlly();
+
+    document.getElementById("btn-open-unit-detail").onclick = () => {
+      if (!this.selectedUnit) return;
+      document.getElementById("stats-modal-title").textContent = `${this.selectedUnit.name} Lv.${this.selectedUnit.level} · ${this.selectedUnit.classNameZh}`;
+      document.getElementById("stats-modal").classList.remove("hidden");
+    };
+    document.getElementById("btn-close-stats").onclick = () => {
+      document.getElementById("stats-modal").classList.add("hidden");
     };
 
-    document.getElementById("btn-toggle-stats").onclick = () => {
-      const drawer = document.getElementById("unit-stats-drawer");
-      drawer.classList.toggle("hidden");
-      document.getElementById("btn-toggle-stats").textContent = drawer.classList.contains("hidden") ? "詳情 ▾" : "收合 ▴";
+    document.getElementById("btn-move").onclick = () => {
+      document.getElementById("skill-popover").classList.add("hidden");
+      this.enterMoveMode();
     };
-
-    document.getElementById("btn-move").onclick = () => this.enterMoveMode();
-    document.getElementById("btn-undo-move").onclick = () => this.undoMove();
-    document.getElementById("btn-attack").onclick = () => this.enterAttackMode();
-    document.getElementById("btn-equip").onclick = () => this.openEquipModal();
-    document.getElementById("btn-wait").onclick = () => this.waitUnit();
+    document.getElementById("btn-undo-move").onclick = () => {
+      document.getElementById("skill-popover").classList.add("hidden");
+      this.undoMove();
+    };
+    document.getElementById("btn-attack").onclick = () => {
+      document.getElementById("skill-popover").classList.add("hidden");
+      this.enterAttackMode();
+    };
+    document.getElementById("btn-skills-open").onclick = () => {
+      if (!this.selectedUnit || this.selectedUnit.hasActed || this.mode === "BUSY") return;
+      document.getElementById("skill-popover").classList.toggle("hidden");
+    };
+    document.getElementById("btn-close-skills").onclick = () => {
+      document.getElementById("skill-popover").classList.add("hidden");
+    };
+    document.getElementById("btn-equip").onclick = () => {
+      document.getElementById("skill-popover").classList.add("hidden");
+      this.openEquipModal();
+    };
+    document.getElementById("btn-wait").onclick = () => {
+      document.getElementById("skill-popover").classList.add("hidden");
+      this.waitUnit();
+    };
     document.getElementById("btn-close-equip").onclick = () => {
       document.getElementById("equip-modal").classList.add("hidden");
     };
@@ -619,7 +642,7 @@ class EclipseMobileGame {
     document.getElementById("phase-banner").classList.add("hidden");
     document.getElementById("top-bar").classList.remove("hidden");
     document.getElementById("cam-controls").classList.remove("hidden");
-    document.getElementById("bottom-dock").classList.remove("hidden");
+    document.getElementById("mini-unit-card").classList.remove("hidden");
 
     await this.loadStageDataOnly(stageId);
     document.getElementById("stage-select").value = stageId;
@@ -648,20 +671,20 @@ class EclipseMobileGame {
   }
 
   renderAllyRoster() {
-    const root = document.getElementById("ally-roster");
-    root.innerHTML = "";
-    for (const u of this.units) {
-      if (!u.alive || u.team !== "player") continue;
-      const pill = document.createElement("button");
-      pill.className = `roster-pill ${u.hasActed ? "done" : ""} ${this.selectedUnit === u ? "selected" : ""}`;
-      pill.innerHTML = `<span class="roster-dot"></span><span>${u.name}</span>`;
-      pill.onclick = () => {
-        if (this.mode === "BUSY" || !this.isPlayerPhase) return;
-        this.focusCameraOn(u.gx, u.gy);
-        this.selectUnit(u, true);
-      };
-      root.appendChild(pill);
-    }
+    const readyCount = this.units.filter((u) => u.alive && u.team === "player" && !u.hasActed).length;
+    const btn = document.getElementById("btn-next-ally");
+    if (btn) btn.textContent = readyCount > 0 ? `下一位(${readyCount}) ▸` : "全員待機";
+  }
+
+  cycleNextAlly() {
+    if (this.mode === "BUSY" || !this.isPlayerPhase) return;
+    const ready = this.units.filter((u) => u.alive && u.team === "player" && !u.hasActed);
+    const pool = ready.length > 0 ? ready : this.units.filter((u) => u.alive && u.team === "player");
+    if (pool.length === 0) return;
+    const curIdx = pool.indexOf(this.selectedUnit);
+    const next = pool[(curIdx + 1) % pool.length];
+    this.focusCameraOn(next.gx, next.gy);
+    this.selectUnit(next, !next.hasMoved);
   }
 
   focusCameraOn(gx, gy) {
@@ -670,8 +693,8 @@ class EclipseMobileGame {
     this.targetCamPivot.set(tile.worldPos.x, 1.0, tile.worldPos.z);
   }
 
-  setModeHint(text) {
-    document.getElementById("mode-hint-text").textContent = text;
+  setModeHint(_text) {
+    // Kept intentionally minimal so the 2.5D battlefield stays completely clean
   }
 
   updateTerrainChip(gx, gy) {
@@ -800,16 +823,14 @@ class EclipseMobileGame {
   selectUnit(unit, autoMove = false) {
     this.selectedUnit = unit;
     this.clearHighlights();
-    const unitStrip = document.getElementById("unit-strip");
-    const statsDrawer = document.getElementById("unit-stats-drawer");
-    const cmdStrip = document.getElementById("command-strip");
+    const miniCard = document.getElementById("mini-unit-card");
+    const cmdBox = document.getElementById("cmd-box");
+    const skillPop = document.getElementById("skill-popover");
+    skillPop.classList.add("hidden");
 
     if (!unit) {
       this.selectedRing.visible = false;
-      unitStrip.classList.add("hidden");
-      statsDrawer.classList.add("hidden");
-      cmdStrip.classList.add("hidden");
-      this.setModeHint("點擊我方角色或下方角色列開始行動（右側 🔄 可切換單指旋轉）");
+      cmdBox.classList.add("hidden");
       this.renderAllyRoster();
       return;
     }
@@ -817,18 +838,17 @@ class EclipseMobileGame {
     this.updateTerrainChip(unit.gx, unit.gy);
     this.selectedRing.position.set(unit.group.position.x, unit.group.position.y + 0.04, unit.group.position.z);
     this.selectedRing.visible = true;
-    unitStrip.classList.remove("hidden");
+    miniCard.classList.remove("hidden");
 
     const maxHp = this.getStat(unit, "hp");
     const maxMp = this.getStat(unit, "mp");
-    const elemZh = { light: "☀光", dark: "☾暗", neutral: "✦星" }[unit.element] || "✦";
     document.getElementById("unit-portrait").src = `./assets/portraits/${unit.spriteKey}.png`;
-    document.getElementById("unit-name").textContent = `${unit.name} Lv.${unit.level}`;
-    document.getElementById("unit-class").textContent = `${unit.classNameZh} · ${elemZh}`;
+    document.getElementById("unit-name").textContent = unit.name;
+    document.getElementById("unit-class").textContent = unit.classNameZh;
     document.getElementById("hp-bar-fill").style.width = `${Math.round((unit.hp / maxHp) * 100)}%`;
-    document.getElementById("hp-text").textContent = `${unit.hp}/${maxHp}`;
+    document.getElementById("hp-text").textContent = `${unit.hp}`;
     document.getElementById("mp-bar-fill").style.width = `${Math.round((unit.mp / maxMp) * 100)}%`;
-    document.getElementById("mp-text").textContent = `${unit.mp}/${maxMp}`;
+    document.getElementById("mp-text").textContent = `${unit.mp}`;
 
     document.getElementById("unit-stats-grid").innerHTML =
       `<span>攻:${this.getStat(unit, "atk")}</span><span>魔:${this.getStat(unit, "mag")}</span>` +
@@ -842,7 +862,7 @@ class EclipseMobileGame {
     document.getElementById("unit-equip-summary").textContent = `武:${wName}｜防:${aName}｜飾:${accName}`;
 
     const canAct = unit.team === "player" && !unit.hasActed && this.isPlayerPhase;
-    cmdStrip.classList.toggle("hidden", !canAct);
+    cmdBox.classList.toggle("hidden", !canAct);
     if (canAct) {
       this.rebuildSkillsUI(unit);
       this.updateCommandButtons();
@@ -850,11 +870,9 @@ class EclipseMobileGame {
         this.enterMoveMode();
       } else {
         this.mode = "IDLE";
-        this.setModeHint(`${unit.name} 已就位：點擊下方普攻／技能／待機`);
       }
     } else {
       this.mode = "IDLE";
-      this.setModeHint(`檢視：${unit.name}（${unit.classNameZh}）`);
     }
     this.renderAllyRoster();
   }
@@ -869,8 +887,11 @@ class EclipseMobileGame {
       btn.className = `skill-btn ${this.mode === "SKILL" && this.activeSkillId === sid ? "active" : ""}`;
       btn.disabled = unit.mp < s.mp_cost;
       const aoe = s.aoe_radius > 0 ? "✦" : "";
-      btn.textContent = `${aoe}${s.name} (${s.mp_cost})`;
-      btn.onclick = () => this.enterSkillMode(sid);
+      btn.innerHTML = `<span>${aoe}${s.name}</span><span>MP ${s.mp_cost}</span>`;
+      btn.onclick = () => {
+        document.getElementById("skill-popover").classList.add("hidden");
+        this.enterSkillMode(sid);
+      };
       skillList.appendChild(btn);
     }
   }
@@ -881,11 +902,15 @@ class EclipseMobileGame {
     const btnMove = document.getElementById("btn-move");
     const btnUndo = document.getElementById("btn-undo-move");
     const btnAtk = document.getElementById("btn-attack");
+    const btnSkill = document.getElementById("btn-skills-open");
+    const canUndo = u.hasMoved && !u.hasActed && Boolean(u.preMovePos);
+    btnMove.classList.toggle("hidden", canUndo);
+    btnUndo.classList.toggle("hidden", !canUndo);
     btnMove.disabled = u.hasMoved;
     btnMove.classList.toggle("active", this.mode === "MOVE");
     btnAtk.disabled = u.hasActed;
     btnAtk.classList.toggle("active", this.mode === "ATTACK");
-    btnUndo.classList.toggle("hidden", !(u.hasMoved && !u.hasActed && u.preMovePos));
+    btnSkill.classList.toggle("active", this.mode === "SKILL");
     this.rebuildSkillsUI(u);
   }
 

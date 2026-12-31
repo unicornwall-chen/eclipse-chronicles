@@ -35,12 +35,12 @@
 
       <div class="title-tips">
         <div>👆 <strong>點擊</strong>：點藍格預覽路徑，再點一次或按「確認」執行</div>
-        <div>✋ <strong>單指拖曳</strong>：平移地圖｜<strong>雙指左右滑 / 右側按鈕</strong>：自由旋轉角度｜<strong>雙指開合</strong>：縮放</div>
+        <div>✋ <strong>單指拖曳</strong>：平移地圖｜<strong>雙指左右滑 / 右側 🔄</strong>：旋轉角度｜<strong>雙指開合</strong>：縮放</div>
       </div>
     </div>
   </div>
 
-  <!-- Ultra-Slim Single-Row Top Bar (Only ~44px tall — never blocks top units!) -->
+  <!-- Ultra-Slim Single-Row Top Bar (~42px) -->
   <header id="top-bar" class="hidden">
     <select id="stage-select" class="stage-select" aria-label="切換關卡"></select>
     <span id="turn-badge" class="badge badge-turn">T1</span>
@@ -48,80 +48,85 @@
     <button id="btn-end-turn" class="btn-end-turn">結束回合</button>
   </header>
 
-  <!-- Right-Edge Translucent Camera Controls (Middle-Right, never blocks top characters!) -->
+  <!-- Right-Edge Camera Cluster (Slim) -->
   <div id="cam-controls" class="cam-controls hidden">
-    <button id="btn-cam-mode" class="cam-btn cam-mode-btn" title="切換單指平移／單指旋轉">✋</button>
+    <button id="btn-cam-mode" class="cam-btn" title="切換單指平移／單指旋轉">✋</button>
     <button id="btn-rot-left" class="cam-btn" aria-label="向左旋轉">⟲</button>
     <button id="btn-rot-right" class="cam-btn" aria-label="向右旋轉">⟳</button>
-    <button id="btn-focus-unit" class="cam-btn" aria-label="聚焦角色">🎯</button>
+    <button id="btn-focus-unit" class="cam-btn" aria-label="切換下一位我方角色">🎯</button>
   </div>
 
-  <!-- Mobile Tap-Confirm & Combat Forecast Bar (right above bottom dock) -->
+  <!-- Compact Floating Confirm / Combat Forecast Pill (Bottom-Center, leaves map open) -->
   <div id="confirm-bar" class="confirm-bar hidden">
     <div class="confirm-info">
       <div id="confirm-title" class="confirm-title">預計傷害：38</div>
-      <div id="confirm-sub" class="confirm-sub">目標 HP 88 → 50｜高地 +12%</div>
+      <div id="confirm-sub" class="confirm-sub">HP 88→50｜高地 +12%</div>
     </div>
     <div class="confirm-actions">
-      <button id="btn-confirm-cancel" class="btn-cancel-sm">取消</button>
+      <button id="btn-confirm-cancel" class="btn-cancel-sm">✕</button>
       <button id="btn-confirm-ok" class="btn-confirm-ok">✓ 確認</button>
     </div>
   </div>
 
-  <!-- Unified Bottom Thumb-Zone Dock (Ally Roster + Hint + Unit Info + Commands) -->
-  <section id="bottom-dock" class="bottom-dock hidden">
-    <!-- Compact Status & Ally Switcher Row -->
-    <div class="dock-top-strip">
-      <div id="ally-roster" class="ally-roster"></div>
-      <div id="terrain-chip" class="terrain-chip">
-        <span id="terrain-name">草地</span>
-        <span id="terrain-elev" class="terrain-elev">Lv.1</span>
-      </div>
-    </div>
-
-    <!-- Selected Unit Strip (hidden if no unit selected) -->
-    <div id="unit-strip" class="unit-strip hidden">
+  <!-- Bottom-Left: Compact Floating Mini Unit Card + Terrain Tag -->
+  <aside id="mini-unit-card" class="mini-unit-card hidden">
+    <div class="mini-unit-row" id="btn-open-unit-detail">
       <img id="unit-portrait" class="portrait-img" alt="頭像" />
-      <div class="unit-meta">
-        <div class="unit-title-row">
-          <span id="unit-name" class="unit-name">萊恩 Lv.2</span>
-          <span id="unit-class" class="unit-class">聖殿騎士 · ☀光</span>
-          <button id="btn-toggle-stats" class="btn-mini">詳情 ▾</button>
+      <div class="mini-unit-info">
+        <div class="mini-name-row">
+          <span id="unit-name" class="unit-name">萊恩</span>
+          <span id="unit-class" class="unit-class">騎士</span>
         </div>
-        <div class="bars-inline">
-          <div class="bar-item">
-            <span class="bar-lbl">HP</span>
-            <div class="bar-track"><div id="hp-bar-fill" class="bar-fill hp-fill"></div></div>
-            <span id="hp-text" class="bar-val">135/135</span>
-          </div>
-          <div class="bar-item">
-            <span class="bar-lbl">MP</span>
-            <div class="bar-track"><div id="mp-bar-fill" class="bar-fill mp-fill"></div></div>
-            <span id="mp-text" class="bar-val">35/35</span>
-          </div>
+        <div class="mini-bar-row">
+          <span class="bar-lbl">HP</span>
+          <div class="bar-track"><div id="hp-bar-fill" class="bar-fill hp-fill"></div></div>
+          <span id="hp-text" class="bar-val">135</span>
+        </div>
+        <div class="mini-bar-row">
+          <span class="bar-lbl">MP</span>
+          <div class="bar-track"><div id="mp-bar-fill" class="bar-fill mp-fill"></div></div>
+          <span id="mp-text" class="bar-val">35</span>
         </div>
       </div>
     </div>
+    <div class="mini-footer-row">
+      <span id="terrain-chip" class="terrain-mini">
+        <span id="terrain-name">草地</span> <strong id="terrain-elev">Lv.1</strong>
+      </span>
+      <button id="btn-next-ally" class="btn-cycle-ally">下一位 ▸</button>
+    </div>
+  </aside>
 
-    <!-- Expandable Detailed Stats Drawer -->
-    <div id="unit-stats-drawer" class="unit-stats-drawer hidden">
+  <!-- Floating Skill Sub-Menu (pops above the Square Command Box only when ✨技能 is tapped) -->
+  <div id="skill-popover" class="skill-popover hidden">
+    <div class="skill-pop-header">
+      <span>✨ 選擇技能</span>
+      <button id="btn-close-skills" class="btn-x-mini">✕</button>
+    </div>
+    <div id="skill-list" class="skill-pop-list"></div>
+  </div>
+
+  <!-- Bottom-Right: Classic SRPG Compact Square Command Box! -->
+  <aside id="cmd-box" class="cmd-box hidden">
+    <button id="btn-move" class="sq-btn sq-move">🏃 移動</button>
+    <button id="btn-undo-move" class="sq-btn sq-undo hidden">↩ 撤銷</button>
+    <button id="btn-attack" class="sq-btn sq-atk">⚔ 攻擊</button>
+    <button id="btn-skills-open" class="sq-btn sq-skill">✨ 技能</button>
+    <button id="btn-equip" class="sq-btn sq-eq">🛡 裝備</button>
+    <button id="btn-wait" class="sq-btn sq-wait">⏳ 待機</button>
+  </aside>
+
+  <!-- Unit Full Stats Modal (opens only when tapping the mini unit card) -->
+  <div id="stats-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="stats-modal-title">角色詳細資訊</h3>
+        <button id="btn-close-stats" class="btn-small">關閉 ✕</button>
+      </div>
       <div id="unit-stats-grid" class="stats-grid"></div>
       <div id="unit-equip-summary" class="equip-summary"></div>
     </div>
-
-    <!-- Horizontal Scrollable Thumb Command + Skill Strip -->
-    <div id="command-strip" class="command-strip hidden">
-      <button id="btn-move" class="touch-cmd">🏃 移動</button>
-      <button id="btn-undo-move" class="touch-cmd touch-undo hidden">↩ 撤銷</button>
-      <button id="btn-attack" class="touch-cmd touch-atk">⚔ 普攻</button>
-      <div id="skill-list" class="skill-strip-inline"></div>
-      <button id="btn-equip" class="touch-cmd touch-eq">🛡 裝備</button>
-      <button id="btn-wait" class="touch-cmd touch-wait">⏳ 待機</button>
-    </div>
-
-    <!-- Inline 1-line guidance hint (never blocks battlefield!) -->
-    <div id="mode-hint-text" class="mode-hint-inline">點擊藍色格預覽移動，單指拖曳平移，右側 ✋/🔄 切換旋轉</div>
-  </section>
+  </div>
 
   <!-- Equipment Quick-Swap Modal -->
   <div id="equip-modal" class="modal-backdrop hidden">
