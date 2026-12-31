@@ -2,8 +2,10 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>蝕光紀元：聖影戰記 — 2.5D HD-2D 棋盤戰略 RPG 試玩版</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>蝕光紀元：聖影戰記 — 手機版 2.5D 戰棋試玩</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="stylesheet" href="./web/style.css" />
   <script type="importmap">
@@ -18,132 +20,137 @@
   <div id="canvas-container"></div>
   <div id="floating-layer"></div>
 
-  <!-- Title Screen Overlay -->
+  <!-- Title Screen Overlay (Mobile-First) -->
   <div id="title-screen" class="overlay-screen">
     <div class="title-card">
       <div class="eclipse-emblem">
         <div class="sun-ring"></div>
         <div class="moon-core"></div>
       </div>
-      <div class="title-kicker">ECLIPSE CHRONICLES · HD-2D TACTICAL SRPG</div>
+      <div class="title-kicker">ECLIPSE CHRONICLES · MOBILE 2.5D SRPG</div>
       <h1 class="game-title">蝕光紀元：聖影戰記</h1>
-      <p class="game-subtitle">隨劇情推進與夥伴加入擴展戰場規模（小型 9×7 → 中型 14×10 → 大型 18×12）</p>
+      <p class="game-subtitle">手機觸控專用 2.5D 棋盤戰略 RPG（隨劇情擴展小／中／大型戰場）</p>
 
       <div id="stage-cards" class="stage-cards"></div>
 
       <div class="title-tips">
-        <span>🖱 <strong>左鍵</strong>：選取角色即顯示藍格，直接點擊藍格移動（含路徑預覽）</span>
-        <span>🎥 <strong>右鍵拖曳 / Q・E</strong> 旋轉｜<strong>WASD</strong> 平移｜<strong>滾輪</strong> 縮放｜<strong>ESC</strong> 取消</span>
+        <div>👆 <strong>單指點擊</strong>：點藍格預覽路徑，再點一次或按「確認」執行（防誤觸）</div>
+        <div>✋ <strong>單指拖曳</strong>：平移戰場｜<strong>雙指縮放</strong>：放大縮小｜右上角按鈕旋轉視角</div>
       </div>
     </div>
   </div>
 
-  <!-- Top Battle HUD Bar -->
-  <header id="top-bar" class="hud-panel hidden">
-    <div class="top-left">
-      <select id="stage-select" class="stage-select" title="快速切換不同規模的戰場地圖"></select>
-      <span id="victory-hint" class="victory-hint">勝利條件：擊敗敵軍</span>
+  <!-- Top Mobile HUD Header -->
+  <header id="top-bar" class="hidden">
+    <div class="top-row-1">
+      <select id="stage-select" class="stage-select" aria-label="切換關卡"></select>
+      <div class="top-badges">
+        <span id="turn-badge" class="badge badge-turn">T1</span>
+        <span id="phase-badge" class="badge badge-player">我方</span>
+      </div>
+      <button id="btn-end-turn" class="btn-end-turn">結束回合</button>
     </div>
-
-    <div class="top-center">
-      <span id="turn-badge" class="badge badge-turn">第 1 回合</span>
-      <span id="phase-badge" class="badge badge-player">我方回合</span>
-      <span id="weather-badge" class="badge badge-weather">黃昏交界</span>
-      <div id="ally-roster" class="ally-roster" title="點擊頭像快速聚焦並選取我方角色"></div>
-    </div>
-
-    <div class="top-right">
-      <button id="btn-reset-cam" class="btn-small" title="重設視角">🎥 重設</button>
-      <button id="btn-end-turn" class="btn-end-turn">結束回合 ▶</button>
+    <div class="top-row-2">
+      <div id="ally-roster" class="ally-roster"></div>
     </div>
   </header>
 
-  <!-- Clear Mode Guidance Bar (Top-Center below Top Bar) -->
-  <div id="mode-hint-bar" class="mode-hint-bar hidden">
-    <span id="mode-hint-text">點擊我方角色或上方頭像開始行動</span>
+  <!-- Floating Camera & Terrain Controls (Top-Right under header) -->
+  <div id="cam-controls" class="cam-controls hidden">
+    <div class="cam-btn-row">
+      <button id="btn-rot-left" class="cam-btn" aria-label="向左旋轉">⟲</button>
+      <button id="btn-rot-right" class="cam-btn" aria-label="向右旋轉">⟳</button>
+      <button id="btn-focus-unit" class="cam-btn" aria-label="聚焦角色">🎯</button>
+    </div>
+    <div id="terrain-chip" class="terrain-chip">
+      <span id="terrain-name">點選格子檢視地形</span>
+      <span id="terrain-elev" class="terrain-elev">Lv.-</span>
+    </div>
   </div>
 
-  <!-- Top-Right Compact Terrain Info Chip -->
-  <aside id="terrain-panel" class="hud-panel hidden">
-    <div class="terrain-row">
-      <span id="terrain-name" class="terrain-name">地形資訊</span>
-      <span id="terrain-elev" class="terrain-elev">高度 Lv.1</span>
+  <!-- Mode Guidance Toast (Compact) -->
+  <div id="mode-hint-bar" class="mode-hint-bar hidden">
+    <span id="mode-hint-text">點擊我方角色開始行動</span>
+  </div>
+
+  <!-- Mobile Tap-Confirm & Combat Forecast Bar (appears right above bottom dock) -->
+  <div id="confirm-bar" class="confirm-bar hidden">
+    <div class="confirm-info">
+      <div id="confirm-title" class="confirm-title">預計傷害：38</div>
+      <div id="confirm-sub" class="confirm-sub">目標 HP 88 → 50｜高地 +12%</div>
     </div>
-    <div id="terrain-details" class="terrain-details">移至棋盤格檢視防禦與高地加成</div>
-  </aside>
+    <div class="confirm-actions">
+      <button id="btn-confirm-cancel" class="btn-cancel-sm">取消</button>
+      <button id="btn-confirm-ok" class="btn-confirm-ok">✓ 確認</button>
+    </div>
+  </div>
 
-  <!-- Combat Forecast Card (shown on hover when targeting an enemy) -->
-  <aside id="forecast-panel" class="hud-panel hidden">
-    <div class="forecast-title">⚔ 戰鬥傷害預測</div>
-    <div id="forecast-matchup" class="forecast-matchup">萊恩 → 蝕影步兵</div>
-    <div id="forecast-dmg" class="forecast-dmg">預計傷害：38</div>
-    <div id="forecast-hp" class="forecast-hp">目標 HP：88 → 50</div>
-    <div id="forecast-tags" class="forecast-tags"></div>
-  </aside>
-
-  <!-- Bottom-Left: Sleek Unit Status Card -->
-  <section id="unit-panel" class="hud-panel hidden">
-    <div class="unit-header">
-      <img id="unit-portrait" class="portrait-img" alt="角色頭像" />
+  <!-- Unified Bottom Thumb-Zone Dock (Zero Overlap on Portrait & Landscape Mobile) -->
+  <section id="bottom-dock" class="bottom-dock hidden">
+    <!-- Selected Unit Strip -->
+    <div id="unit-strip" class="unit-strip">
+      <img id="unit-portrait" class="portrait-img" alt="頭像" />
       <div class="unit-meta">
         <div class="unit-title-row">
-          <span id="unit-name" class="unit-name">萊恩 Lv.3</span>
-          <span id="unit-status-pill" class="unit-status-pill">可行動</span>
+          <span id="unit-name" class="unit-name">萊恩 Lv.2</span>
+          <span id="unit-class" class="unit-class">聖殿騎士 · ☀光</span>
+          <button id="btn-toggle-stats" class="btn-mini">詳情 ▾</button>
         </div>
-        <div id="unit-class" class="unit-class">聖殿騎士 · ☀光</div>
-        <div class="bar-row">
-          <span class="bar-label">HP</span>
-          <div class="bar-track"><div id="hp-bar-fill" class="bar-fill hp-fill"></div></div>
-          <span id="hp-text" class="bar-val">135/135</span>
-        </div>
-        <div class="bar-row">
-          <span class="bar-label">MP</span>
-          <div class="bar-track"><div id="mp-bar-fill" class="bar-fill mp-fill"></div></div>
-          <span id="mp-text" class="bar-val">35/35</span>
+        <div class="bars-inline">
+          <div class="bar-item">
+            <span class="bar-lbl">HP</span>
+            <div class="bar-track"><div id="hp-bar-fill" class="bar-fill hp-fill"></div></div>
+            <span id="hp-text" class="bar-val">135/135</span>
+          </div>
+          <div class="bar-item">
+            <span class="bar-lbl">MP</span>
+            <div class="bar-track"><div id="mp-bar-fill" class="bar-fill mp-fill"></div></div>
+            <span id="mp-text" class="bar-val">35/35</span>
+          </div>
         </div>
       </div>
     </div>
-    <div id="unit-stats-grid" class="stats-grid"></div>
-    <div id="unit-equip-summary" class="equip-summary"></div>
+
+    <!-- Expandable Detailed Stats Drawer -->
+    <div id="unit-stats-drawer" class="unit-stats-drawer hidden">
+      <div id="unit-stats-grid" class="stats-grid"></div>
+      <div id="unit-equip-summary" class="equip-summary"></div>
+    </div>
+
+    <!-- Horizontal Scrollable Thumb Command + Skill Strip -->
+    <div id="command-strip" class="command-strip hidden">
+      <button id="btn-move" class="touch-cmd">🏃 移動</button>
+      <button id="btn-undo-move" class="touch-cmd touch-undo hidden">↩ 撤銷</button>
+      <button id="btn-attack" class="touch-cmd touch-atk">⚔ 普攻</button>
+      <div id="skill-list" class="skill-strip-inline"></div>
+      <button id="btn-equip" class="touch-cmd touch-eq">🛡 裝備</button>
+      <button id="btn-wait" class="touch-cmd touch-wait">⏳ 待機</button>
+    </div>
   </section>
 
-  <!-- Right-Side Floating Command Dock (never overlaps bottom unit card) -->
-  <aside id="action-panel" class="hud-panel hidden">
-    <div class="dock-section-title">行動指令</div>
-    <div class="action-grid">
-      <button id="btn-move" class="cmd-btn">🏃 移動</button>
-      <button id="btn-undo-move" class="cmd-btn cmd-undo hidden">↩ 取消移動</button>
-      <button id="btn-attack" class="cmd-btn">⚔ 普通攻擊</button>
-      <button id="btn-equip" class="cmd-btn">🛡 切換裝備</button>
-      <button id="btn-wait" class="cmd-btn">⏳ 待機結束</button>
-    </div>
-    <div class="dock-section-title" style="margin-top:8px;">職業技能</div>
-    <div id="skill-list" class="skill-list"></div>
-  </aside>
-
-  <!-- Equipment Quick-Swap Modal -->
+  <!-- Equipment Quick-Swap Modal (Mobile Sheet) -->
   <div id="equip-modal" class="modal-backdrop hidden">
-    <div class="modal-card hud-panel">
+    <div class="modal-card">
       <div class="modal-header">
-        <h3 id="equip-modal-title">⚔ 戰術裝備庫（點擊即時替換）</h3>
+        <h3>⚔ 點擊即時替換裝備</h3>
         <button id="btn-close-equip" class="btn-small">關閉 ✕</button>
       </div>
       <div id="equip-list" class="equip-list"></div>
     </div>
   </div>
 
-  <!-- JRPG Dialogue Overlay -->
+  <!-- Touch-Friendly JRPG Dialogue Overlay -->
   <div id="dialogue-overlay" class="dialogue-overlay hidden">
     <div id="dialogue-box" class="dialogue-box">
       <div id="dialogue-accent" class="dialogue-accent"></div>
-      <img id="dialogue-portrait" class="dialogue-portrait" alt="對話立繪" />
+      <img id="dialogue-portrait" class="dialogue-portrait" alt="立繪" />
       <div class="dialogue-content">
         <div class="dialogue-header">
           <span id="dialogue-speaker" class="dialogue-speaker">萊恩</span>
-          <button id="btn-skip-dialogue" class="btn-small">跳過劇情 ⏭</button>
+          <button id="btn-skip-dialogue" class="btn-small">跳過 ⏭</button>
         </div>
         <div id="dialogue-text" class="dialogue-text"></div>
-        <div class="dialogue-hint">點擊對話框或按 Space 繼續 ▼</div>
+        <div class="dialogue-hint">點擊畫面繼續 ▼</div>
       </div>
     </div>
   </div>
@@ -152,8 +159,8 @@
   <div id="phase-banner" class="phase-banner hidden">
     <div id="phase-banner-text" class="phase-banner-text">我方回合</div>
     <div id="banner-actions" class="banner-actions hidden">
-      <button id="btn-next-stage" class="btn-primary hidden">▶ 前往下一戰役</button>
-      <button id="btn-restart-battle" class="btn-secondary">🔄 重新挑戰本關</button>
+      <button id="btn-next-stage" class="btn-primary hidden">▶ 進入下一戰</button>
+      <button id="btn-restart-battle" class="btn-secondary">🔄 重玩本關</button>
     </div>
   </div>
 

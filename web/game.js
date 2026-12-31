@@ -22,7 +22,7 @@ const PARTY_INVENTORY = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const keyOf = (x, y) => `${x},${y}`;
 
-class EclipseWebGame {
+class EclipseMobileGame {
   constructor() {
     this.stages = [];
     this.classes = {};
@@ -46,16 +46,22 @@ class EclipseWebGame {
     this.selectedRing = null;
 
     this.camPivot = new THREE.Vector3(4, 1.0, 3);
+    this.targetCamPivot = new THREE.Vector3(4, 1.0, 3);
     this.camYaw = -35 * (Math.PI / 180);
-    this.camPitch = 40 * (Math.PI / 180);
+    this.targetCamYaw = -35 * (Math.PI / 180);
+    this.camPitch = 42 * (Math.PI / 180);
     this.camDistance = 12.0;
-    this.keysDown = new Set();
-    this.isOrbiting = false;
-    this.lastMouse = { x: 0, y: 0 };
+
+    // Multi-touch pointer tracking
+    this.activePointers = new Map(); // pointerId -> {x, y}
+    this.tapStart = null;
+    this.dragMoved = 0;
+    this.wasMultiTouch = false;
+    this.lastPinchDist = 0;
+    this.lastPinchAngle = 0;
 
     this.tileMap = new Map();
     this.tileMeshes = [];
-    this.unitHitboxes = [];
     this.waterMeshes = [];
     this.units = [];
 
@@ -64,7 +70,7 @@ class EclipseWebGame {
     this.activeSkillId = "";
     this.reachableCache = null;
     this.targetTiles = new Set();
-    this.hoveredCoord = null;
+    this.pendingAction = null; // { type: "MOVE"|"ATTACK"|"SKILL", gx, gy, targetUnit?, skillId? }
 
     this.turnNumber = 1;
     this.isPlayerPhase = true;
@@ -97,6 +103,7 @@ class EclipseWebGame {
     this.setupThree();
     this.renderStageSelectors();
     this.bindUI();
+    this.bindTouchGestures();
     await this.loadStageDataOnly(this.stages[0]?.id || "ch00_border_skirmish");
     this.animate();
   }
@@ -105,20 +112,20 @@ class EclipseWebGame {
     const container = document.getElementById("canvas-container");
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x110c20);
-    this.scene.fog = new THREE.FogExp2(0x201733, 0.02);
+    this.scene.fog = new THREE.FogExp2(0x201733, 0.019);
 
-    this.camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 140);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 140);
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
 
-    const ambient = new THREE.AmbientLight(0x9088b5, 1.0);
+    const ambient = new THREE.AmbientLight(0x948cb8, 1.05);
     this.scene.add(ambient);
 
-    const sun = new THREE.DirectionalLight(0xffe0a3, 1.55);
+    const sun = new THREE.DirectionalLight(0xffe0a3, 1.5);
     sun.position.set(-12, 20, 14);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -136,35 +143,34 @@ class EclipseWebGame {
     this.scene.add(this.pathPreviewGroup);
     this.scene.add(this.aoePreviewGroup);
 
-    // Crisp 3D Hover Cursor (glowing gold frame + bobbing pointer cone)
-    const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(TILE_SIZE * 0.98, 0.09, TILE_SIZE * 0.98));
-    const frameMat = new THREE.LineBasicMaterial({ color: 0xffe966 });
-    const frameLine = new THREE.LineSegments(frameGeo, frameMat);
+    // 3D Tap Cursor (glowing frame + bobbing downward arrow)
+    const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(TILE_SIZE * 0.98, 0.1, TILE_SIZE * 0.98));
+    const frameLine = new THREE.LineSegments(frameGeo, new THREE.LineBasicMaterial({ color: 0xffe966 }));
     frameLine.position.y = 0.05;
     this.cursorGroup.add(frameLine);
 
     const cursorFill = new THREE.Mesh(
       new THREE.PlaneGeometry(TILE_SIZE * 0.92, TILE_SIZE * 0.92),
-      new THREE.MeshBasicMaterial({ color: 0xffe45e, transparent: true, opacity: 0.25, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0xffe45e, transparent: true, opacity: 0.32, depthWrite: false })
     );
     cursorFill.rotation.x = -Math.PI / 2;
-    cursorFill.position.y = 0.035;
+    cursorFill.position.y = 0.038;
     this.cursorGroup.add(cursorFill);
 
     const pointerCone = new THREE.Mesh(
-      new THREE.ConeGeometry(0.16, 0.3, 4),
+      new THREE.ConeGeometry(0.18, 0.34, 4),
       new THREE.MeshBasicMaterial({ color: 0xffe966 })
     );
     pointerCone.rotation.x = Math.PI;
-    pointerCone.position.y = 1.75;
+    pointerCone.position.y = 1.78;
     pointerCone.name = "pointerCone";
     this.cursorGroup.add(pointerCone);
     this.cursorGroup.visible = false;
     this.scene.add(this.cursorGroup);
 
-    // Active Selected Unit Gold Ring
+    // Active Selected Unit Ring
     this.selectedRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.42, 0.055, 8, 24),
+      new THREE.TorusGeometry(0.42, 0.058, 8, 24),
       new THREE.MeshBasicMaterial({ color: 0xffe966 })
     );
     this.selectedRing.rotation.x = Math.PI / 2;
@@ -198,7 +204,7 @@ class EclipseWebGame {
 
       const opt = document.createElement("option");
       opt.value = st.id;
-      opt.textContent = `${st.title} [${st.size_label}]`;
+      opt.textContent = `${st.title} (${st.size_label})`;
       selectEl.appendChild(opt);
     }
   }
@@ -218,9 +224,9 @@ class EclipseWebGame {
     }
     this.clearPathPreview();
     this.clearAoePreview();
+    this.clearPendingAction();
     this.tileMap.clear();
     this.tileMeshes = [];
-    this.unitHitboxes = [];
     this.waterMeshes = [];
     this.units = [];
     this.selectedUnit = null;
@@ -231,10 +237,12 @@ class EclipseWebGame {
   resetCameraForMap() {
     const w = this.mapData.width;
     const h = this.mapData.height;
-    this.camPivot.set((w - 1) * 0.5, 1.0, (h - 1) * 0.5);
-    this.camYaw = -35 * (Math.PI / 180);
-    // Auto-scale zoom distance to map size (Small 9x7 -> 10.5, Medium 14x10 -> 13.5, Large 18x12 -> 16.5)
-    this.camDistance = Math.max(9.8, Math.min(18.5, Math.max(w, h) * 0.96));
+    this.targetCamPivot.set((w - 1) * 0.5, 1.0, (h - 1) * 0.5);
+    this.camPivot.copy(this.targetCamPivot);
+    this.targetCamYaw = -35 * (Math.PI / 180);
+    this.camYaw = this.targetCamYaw;
+    const portraitBoost = window.innerHeight > window.innerWidth ? 1.28 : 1.0;
+    this.camDistance = Math.max(10.5, Math.min(22.0, Math.max(w, h) * 0.95 * portraitBoost));
     this.updateCamera();
   }
 
@@ -304,15 +312,15 @@ class EclipseWebGame {
         this.tileMeshes.push(mesh);
         if (isWater) this.waterMeshes.push(mesh);
 
-        // High-visibility tactical highlight overlay (filled quad + bright border)
+        // High-visibility tile highlight
         const hiGroup = new THREE.Group();
         hiGroup.position.set(x * TILE_SIZE, topY + 0.028, y * TILE_SIZE);
-        const hiMat = new THREE.MeshBasicMaterial({ color: 0x2ea3ff, transparent: true, opacity: 0.46, depthWrite: false });
+        const hiMat = new THREE.MeshBasicMaterial({ color: 0x2ea3ff, transparent: true, opacity: 0.5, depthWrite: false });
         const hiQuad = new THREE.Mesh(new THREE.PlaneGeometry(TILE_SIZE * 0.9, TILE_SIZE * 0.9), hiMat);
         hiQuad.rotation.x = -Math.PI / 2;
         hiGroup.add(hiQuad);
 
-        const borderMat = new THREE.LineBasicMaterial({ color: 0x8ad4ff });
+        const borderMat = new THREE.LineBasicMaterial({ color: 0x99e0ff });
         const borderEdges = new THREE.EdgesGeometry(new THREE.PlaneGeometry(TILE_SIZE * 0.92, TILE_SIZE * 0.92));
         const borderLine = new THREE.LineSegments(borderEdges, borderMat);
         borderLine.rotation.x = -Math.PI / 2;
@@ -324,7 +332,6 @@ class EclipseWebGame {
 
         const worldPos = new THREE.Vector3(x * TILE_SIZE, topY, y * TILE_SIZE);
         this.spawnProp(terrain, worldPos);
-
         this.tileMap.set(keyOf(x, y), { x, y, terrain, elevation: elev, worldPos, hiGroup, hiMat, borderMat });
       }
     }
@@ -368,36 +375,34 @@ class EclipseWebGame {
       spriteTex.offset.set(0, 0);
       const spriteMat = new THREE.SpriteMaterial({ map: spriteTex, transparent: true, alphaTest: 0.1 });
       const sprite = new THREE.Sprite(spriteMat);
-      sprite.scale.set(1.36, 1.36, 1);
-      sprite.position.set(0, 0.68, 0);
-      if (uCfg.team === "enemy") sprite.scale.x = -1.36;
+      sprite.scale.set(1.38, 1.38, 1);
+      sprite.position.set(0, 0.69, 0);
+      if (uCfg.team === "enemy") sprite.scale.x = -1.38;
       group.add(sprite);
 
-      // Invisible 3D Hitbox so clicking directly on chibi sprite ALWAYS works!
+      // Generous invisible touch hitbox for fat-finger friendly tapping!
       const hitbox = new THREE.Mesh(
-        new THREE.BoxGeometry(0.76, 1.35, 0.76),
+        new THREE.BoxGeometry(0.86, 1.48, 0.86),
         new THREE.MeshBasicMaterial({ visible: false })
       );
-      hitbox.position.set(0, 0.7, 0);
+      hitbox.position.set(0, 0.74, 0);
       group.add(hitbox);
 
-      // Team ring
       const ringColor = uCfg.team === "player" ? 0x45b8ff : (uCfg.is_boss ? 0xff2f6d : 0xd045c4);
       const ring = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.36, 0.36, 0.03, 18),
-        new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.78 })
+        new THREE.CylinderGeometry(0.37, 0.37, 0.03, 18),
+        new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.8 })
       );
       ring.position.y = 0.02;
       group.add(ring);
 
-      // 3D HP Bar sprite
       const hpCanvas = document.createElement("canvas");
       hpCanvas.width = 64;
       hpCanvas.height = 10;
       const hpTex = new THREE.CanvasTexture(hpCanvas);
       const hpSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: hpTex, transparent: true }));
-      hpSprite.scale.set(0.84, 0.13, 1);
-      hpSprite.position.set(0, 1.48, 0);
+      hpSprite.scale.set(0.86, 0.14, 1);
+      hpSprite.position.set(0, 1.5, 0);
       group.add(hpSprite);
 
       this.worldGroup.add(group);
@@ -423,7 +428,6 @@ class EclipseWebGame {
         group, sprite, spriteTex, spriteMat, hpCanvas, hpTex, hitbox
       };
       hitbox.userData = { unit };
-      this.unitHitboxes.push(hitbox);
 
       unit.hp = this.getStat(unit, "hp");
       unit.mp = this.getStat(unit, "mp");
@@ -460,13 +464,23 @@ class EclipseWebGame {
   }
 
   bindUI() {
-    document.getElementById("stage-select").onchange = (e) => {
-      this.startStage(e.target.value);
-    };
-    document.getElementById("btn-reset-cam").onclick = () => this.resetCameraForMap();
+    document.getElementById("stage-select").onchange = (e) => this.startStage(e.target.value);
     document.getElementById("btn-end-turn").onclick = () => {
       if (this.isPlayerPhase && this.mode !== "BUSY" && !this.battleEnded) this.startEnemyPhase();
     };
+    document.getElementById("btn-rot-left").onclick = () => { this.targetCamYaw += Math.PI / 4; };
+    document.getElementById("btn-rot-right").onclick = () => { this.targetCamYaw -= Math.PI / 4; };
+    document.getElementById("btn-focus-unit").onclick = () => {
+      const focusTarget = this.selectedUnit || this.units.find((u) => u.alive && u.team === "player" && !u.hasActed) || this.units[0];
+      if (focusTarget) this.focusCameraOn(focusTarget.gx, focusTarget.gy);
+    };
+
+    document.getElementById("btn-toggle-stats").onclick = () => {
+      const drawer = document.getElementById("unit-stats-drawer");
+      drawer.classList.toggle("hidden");
+      document.getElementById("btn-toggle-stats").textContent = drawer.classList.contains("hidden") ? "詳情 ▾" : "收合 ▴";
+    };
+
     document.getElementById("btn-move").onclick = () => this.enterMoveMode();
     document.getElementById("btn-undo-move").onclick = () => this.undoMove();
     document.getElementById("btn-attack").onclick = () => this.enterAttackMode();
@@ -475,61 +489,109 @@ class EclipseWebGame {
     document.getElementById("btn-close-equip").onclick = () => {
       document.getElementById("equip-modal").classList.add("hidden");
     };
+
+    document.getElementById("btn-confirm-cancel").onclick = () => this.clearPendingAction();
+    document.getElementById("btn-confirm-ok").onclick = () => this.commitPendingAction();
+
     document.getElementById("btn-skip-dialogue").onclick = (e) => {
       e.stopPropagation();
       this.finishDialogue();
     };
-    document.getElementById("dialogue-box").onclick = () => this.advanceDialogue();
+    document.getElementById("dialogue-overlay").onclick = () => this.advanceDialogue();
     document.getElementById("btn-restart-battle").onclick = () => this.startStage(this.currentStageId);
     document.getElementById("btn-next-stage").onclick = () => {
       if (this.mapData?.next_map_id) this.startStage(this.mapData.next_map_id);
     };
+  }
 
-    window.addEventListener("keydown", (e) => {
-      this.keysDown.add(e.code);
-      if ((e.code === "Space" || e.code === "Enter") && !document.getElementById("dialogue-overlay").classList.contains("hidden")) {
-        e.preventDefault();
-        this.advanceDialogue();
-      }
-      if (e.code === "Escape" && this.mode !== "BUSY" && this.mode !== "TITLE") {
-        if (this.selectedUnit?.hasMoved && !this.selectedUnit.hasActed && this.mode === "IDLE") {
-          this.undoMove();
-        } else {
-          this.cancelSubmode();
-        }
-      }
-    });
-    window.addEventListener("keyup", (e) => this.keysDown.delete(e.code));
-
+  /**
+   * Unified Pointer Events handler for iOS Safari / Android Chrome touchscreens!
+   * - 1-finger tap (moved <= 14px): Tap tile or unit
+   * - 1-finger drag (moved > 14px): Smoothly pan battlefield camera
+   * - 2-finger pinch & twist: Zoom & rotate 2.5D camera
+   */
+  bindTouchGestures() {
     const dom = this.renderer.domElement;
+    dom.style.touchAction = "none";
     dom.addEventListener("contextmenu", (e) => e.preventDefault());
-    dom.addEventListener("mousedown", (e) => {
-      if (e.button === 2) {
-        this.isOrbiting = true;
-        this.lastMouse = { x: e.clientX, y: e.clientY };
-      } else if (e.button === 0 && this.isPlayerPhase && this.mode !== "BUSY" && this.mode !== "TITLE" && !this.battleEnded) {
-        const hit = this.raycastBoard(e.clientX, e.clientY);
-        if (hit) this.onBoardClick(hit.gx, hit.gy, hit.unit);
+
+    dom.addEventListener("pointerdown", (e) => {
+      if (this.mode === "TITLE") return;
+      dom.setPointerCapture(e.pointerId);
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.activePointers.size === 1) {
+        this.tapStart = { x: e.clientX, y: e.clientY };
+        this.dragMoved = 0;
+        this.wasMultiTouch = false;
+      } else if (this.activePointers.size === 2) {
+        this.wasMultiTouch = true;
+        const pts = Array.from(this.activePointers.values());
+        this.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        this.lastPinchAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
       }
     });
-    window.addEventListener("mouseup", (e) => {
-      if (e.button === 2) this.isOrbiting = false;
-    });
-    window.addEventListener("mousemove", (e) => {
-      if (this.isOrbiting) {
-        const dx = e.clientX - this.lastMouse.x;
-        this.lastMouse = { x: e.clientX, y: e.clientY };
-        this.camYaw -= dx * 0.0065;
-        this.updateCamera();
-      } else if (this.mode !== "TITLE" && this.mode !== "BUSY") {
-        const hit = this.raycastBoard(e.clientX, e.clientY);
-        if (hit) this.onBoardHover(hit.gx, hit.gy, hit.unit);
-        else this.clearHoverPreviews();
+
+    dom.addEventListener("pointermove", (e) => {
+      if (!this.activePointers.has(e.pointerId) || this.mode === "TITLE") return;
+      const prev = this.activePointers.get(e.pointerId);
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.activePointers.size === 1 && !this.wasMultiTouch) {
+        this.dragMoved += Math.hypot(dx, dy);
+        if (this.dragMoved > 10) {
+          // 1-Finger Pan across the tactical board
+          const panScale = this.camDistance * 0.00145;
+          const right = new THREE.Vector3(Math.cos(this.camYaw), 0, -Math.sin(this.camYaw));
+          const forward = new THREE.Vector3(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw));
+          this.targetCamPivot.addScaledVector(right, -dx * panScale);
+          this.targetCamPivot.addScaledVector(forward, dy * panScale * 1.25);
+          this.targetCamPivot.x = Math.max(-0.5, Math.min(this.mapData.width - 0.5, this.targetCamPivot.x));
+          this.targetCamPivot.z = Math.max(-0.5, Math.min(this.mapData.height - 0.5, this.targetCamPivot.z));
+        }
+      } else if (this.activePointers.size === 2) {
+        const pts = Array.from(this.activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+        if (this.lastPinchDist > 0) {
+          const deltaDist = dist - this.lastPinchDist;
+          this.camDistance = Math.max(6.8, Math.min(24.0, this.camDistance - deltaDist * 0.025));
+        }
+        let dAngle = angle - this.lastPinchAngle;
+        if (dAngle > Math.PI) dAngle -= Math.PI * 2;
+        if (dAngle < -Math.PI) dAngle += Math.PI * 2;
+        if (Math.abs(dAngle) < 0.4) {
+          this.targetCamYaw -= dAngle * 0.9;
+        }
+        this.lastPinchDist = dist;
+        this.lastPinchAngle = angle;
       }
     });
+
+    const handlePointerEnd = (e) => {
+      if (!this.activePointers.has(e.pointerId)) return;
+      this.activePointers.delete(e.pointerId);
+
+      if (this.activePointers.size === 0) {
+        if (!this.wasMultiTouch && this.dragMoved <= 14 && this.isPlayerPhase && this.mode !== "BUSY" && this.mode !== "TITLE" && !this.battleEnded) {
+          const hit = this.raycastBoard(e.clientX, e.clientY);
+          if (hit) this.onBoardTap(hit.gx, hit.gy, hit.unit);
+        }
+        this.tapStart = null;
+        this.dragMoved = 0;
+        this.lastPinchDist = 0;
+      }
+    };
+
+    dom.addEventListener("pointerup", handlePointerEnd);
+    dom.addEventListener("pointercancel", handlePointerEnd);
+
+    // Fallback wheel zoom if someone tests on a tablet/trackpad
     dom.addEventListener("wheel", (e) => {
-      this.camDistance = Math.max(7.2, Math.min(24, this.camDistance + e.deltaY * 0.01));
-      this.updateCamera();
+      if (this.mode === "TITLE") return;
+      this.camDistance = Math.max(6.8, Math.min(24.0, this.camDistance + e.deltaY * 0.01));
     }, { passive: true });
   }
 
@@ -540,14 +602,12 @@ class EclipseWebGame {
     this.isPlayerPhase = true;
     document.getElementById("title-screen").classList.add("hidden");
     document.getElementById("phase-banner").classList.add("hidden");
-    document.getElementById("forecast-panel").classList.add("hidden");
     document.getElementById("top-bar").classList.remove("hidden");
-    document.getElementById("terrain-panel").classList.remove("hidden");
+    document.getElementById("cam-controls").classList.remove("hidden");
     document.getElementById("mode-hint-bar").classList.remove("hidden");
 
     await this.loadStageDataOnly(stageId);
     document.getElementById("stage-select").value = stageId;
-    document.getElementById("victory-hint").textContent = `勝利條件：${this.mapData.victory_condition}`;
     this.updateHeader();
     this.renderAllyRoster();
 
@@ -555,20 +615,20 @@ class EclipseWebGame {
     const lines = this.dialogueData.scenes[openingKey] || [];
     if (lines.length > 0) await this.playDialogue(lines);
 
-    await this.showBanner(`${this.mapData.size_label} — 我方回合`, "#7dd3fc");
+    await this.showBanner(`${this.mapData.title}`, "#7dd3fc");
     this.mode = "IDLE";
-    // Auto-select first player unit AND immediately show its move tiles!
     const firstAlly = this.units.find((u) => u.alive && u.team === "player");
-    if (firstAlly) this.selectUnit(firstAlly, true);
+    if (firstAlly) {
+      this.focusCameraOn(firstAlly.gx, firstAlly.gy);
+      this.selectUnit(firstAlly, true);
+    }
   }
 
   updateHeader() {
-    document.getElementById("turn-badge").textContent = `第 ${this.turnNumber} 回合`;
+    document.getElementById("turn-badge").textContent = `T${this.turnNumber}`;
     const pb = document.getElementById("phase-badge");
-    pb.textContent = this.isPlayerPhase ? "我方回合" : "敵方回合";
+    pb.textContent = this.isPlayerPhase ? "我方" : "敵方";
     pb.className = `badge ${this.isPlayerPhase ? "badge-player" : "badge-enemy"}`;
-    const weatherZh = { day: "☀ 白晝聖輝", dusk: "🌅 黃昏交界", eclipse: "☾ 蝕夜降臨" }[this.mapData.weather] || "🌅 黃昏交界";
-    document.getElementById("weather-badge").textContent = weatherZh;
     document.getElementById("btn-end-turn").disabled = !this.isPlayerPhase;
   }
 
@@ -592,20 +652,27 @@ class EclipseWebGame {
   focusCameraOn(gx, gy) {
     const tile = this.tileMap.get(keyOf(gx, gy));
     if (!tile) return;
-    this.camPivot.set(tile.worldPos.x, 1.0, tile.worldPos.z);
-    this.updateCamera();
+    this.targetCamPivot.set(tile.worldPos.x, 1.0, tile.worldPos.z);
   }
 
   setModeHint(text) {
     document.getElementById("mode-hint-text").textContent = text;
   }
 
+  updateTerrainChip(gx, gy) {
+    const tile = this.tileMap.get(keyOf(gx, gy));
+    if (!tile) return;
+    const info = TERRAIN_INFO[tile.terrain] || TERRAIN_INFO.grass;
+    document.getElementById("terrain-name").textContent = `${info.name} 防+${info.def}`;
+    document.getElementById("terrain-elev").textContent = `Lv.${tile.elevation}`;
+  }
+
   raycastBoard(clientX, clientY) {
-    this.pointer.x = (clientX / window.innerWidth) * 2 - 1;
-    this.pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, this.camera);
 
-    // First check living unit hitboxes so clicking directly on a chibi sprite works!
     const aliveHitboxes = this.units.filter((u) => u.alive).map((u) => u.hitbox);
     const unitHits = this.raycaster.intersectObjects(aliveHitboxes, false);
     if (unitHits.length > 0) {
@@ -633,10 +700,34 @@ class EclipseWebGame {
     }
   }
 
-  clearHoverPreviews() {
+  clearPendingAction() {
+    this.pendingAction = null;
     this.clearPathPreview();
     this.clearAoePreview();
-    document.getElementById("forecast-panel").classList.add("hidden");
+    this.cursorGroup.visible = false;
+    document.getElementById("confirm-bar").classList.add("hidden");
+  }
+
+  showConfirmBar(title, sub, okLabel, isCombat = false) {
+    const bar = document.getElementById("confirm-bar");
+    bar.classList.remove("hidden");
+    bar.classList.toggle("combat", isCombat);
+    document.getElementById("confirm-title").textContent = title;
+    document.getElementById("confirm-sub").textContent = sub;
+    document.getElementById("btn-confirm-ok").textContent = okLabel;
+  }
+
+  async commitPendingAction() {
+    if (!this.pendingAction || this.mode === "BUSY") return;
+    const act = this.pendingAction;
+    this.clearPendingAction();
+    if (act.type === "MOVE") {
+      await this.executeMove(this.selectedUnit, act.gx, act.gy);
+    } else if (act.type === "ATTACK") {
+      await this.executeBasicAttack(this.selectedUnit, act.targetUnit);
+    } else if (act.type === "SKILL") {
+      await this.executeSkill(this.selectedUnit, act.skillId, act.gx, act.gy);
+    }
   }
 
   drawPathPreview(path) {
@@ -649,10 +740,10 @@ class EclipseWebGame {
       if (!t) return;
       const isEnd = idx === path.length - 1;
       const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(isEnd ? 0.16 : 0.09, 10, 8),
+        new THREE.SphereGeometry(isEnd ? 0.18 : 0.1, 10, 8),
         isEnd ? endMat : dotMat
       );
-      dot.position.set(t.worldPos.x, t.worldPos.y + 0.18, t.worldPos.z);
+      dot.position.set(t.worldPos.x, t.worldPos.y + 0.2, t.worldPos.z);
       this.pathPreviewGroup.add(dot);
     });
   }
@@ -660,87 +751,15 @@ class EclipseWebGame {
   drawAoePreview(cx, cy, radius) {
     this.clearAoePreview();
     const coords = this.getTilesInRange(cx, cy, 0, radius);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffa62b, transparent: true, opacity: 0.55, depthWrite: false });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffa62b, transparent: true, opacity: 0.58, depthWrite: false });
     for (const [x, y] of coords) {
       const t = this.tileMap.get(keyOf(x, y));
       if (!t) continue;
       const q = new THREE.Mesh(new THREE.PlaneGeometry(TILE_SIZE * 0.88, TILE_SIZE * 0.88), mat);
       q.rotation.x = -Math.PI / 2;
-      q.position.set(t.worldPos.x, t.worldPos.y + 0.045, t.worldPos.z);
+      q.position.set(t.worldPos.x, t.worldPos.y + 0.048, t.worldPos.z);
       this.aoePreviewGroup.add(q);
     }
-  }
-
-  onBoardHover(gx, gy, hoveredUnit) {
-    const tile = this.tileMap.get(keyOf(gx, gy));
-    if (!tile) return;
-    this.hoveredCoord = [gx, gy];
-    this.cursorGroup.position.copy(tile.worldPos);
-    this.cursorGroup.visible = true;
-
-    const info = TERRAIN_INFO[tile.terrain] || TERRAIN_INFO.grass;
-    document.getElementById("terrain-name").textContent = info.name;
-    document.getElementById("terrain-elev").textContent = `高度 Lv.${tile.elevation}`;
-    document.getElementById("terrain-details").innerHTML =
-      `(${gx}, ${gy})｜消耗 ${info.move_cost}｜防+${info.def}｜閃+${info.evade}%` +
-      (info.regen ? `｜✦回血8%` : "") +
-      (info.light_boost ? `｜☀光+20%` : "") +
-      (info.dark_boost ? `｜☾暗+20%` : "");
-
-    this.clearHoverPreviews();
-
-    if (this.mode === "MOVE" && this.reachableCache) {
-      const destKey = keyOf(gx, gy);
-      if (this.reachableCache.destSet.has(destKey)) {
-        const path = this.reconstructPath(this.reachableCache.cameFrom, destKey);
-        this.drawPathPreview(path);
-      } else if (hoveredUnit && hoveredUnit.team !== this.selectedUnit.team && this.isInBasicAttackRange(this.selectedUnit, hoveredUnit)) {
-        this.showCombatForecast(this.selectedUnit, hoveredUnit, this.makeBasicSkill(this.selectedUnit));
-      }
-    } else if (this.mode === "ATTACK") {
-      if (hoveredUnit && hoveredUnit.team !== this.selectedUnit.team && this.targetTiles.has(keyOf(gx, gy))) {
-        this.showCombatForecast(this.selectedUnit, hoveredUnit, this.makeBasicSkill(this.selectedUnit));
-      }
-    } else if (this.mode === "SKILL") {
-      const s = this.skills[this.activeSkillId];
-      if (s && this.targetTiles.has(keyOf(gx, gy))) {
-        if (s.aoe_radius > 0) this.drawAoePreview(gx, gy, s.aoe_radius);
-        if (hoveredUnit) {
-          if (s.type === "damage" && hoveredUnit.team !== this.selectedUnit.team) {
-            this.showCombatForecast(this.selectedUnit, hoveredUnit, s);
-          } else if (s.type === "heal" && hoveredUnit.team === this.selectedUnit.team) {
-            this.showHealForecast(this.selectedUnit, hoveredUnit, s);
-          }
-        }
-      }
-    }
-  }
-
-  showCombatForecast(attacker, defender, skill) {
-    const f = this.calcDamage(attacker, defender, skill, true);
-    const panel = document.getElementById("forecast-panel");
-    panel.classList.remove("hidden");
-    document.getElementById("forecast-matchup").textContent = `${attacker.name} ➔ ${defender.name}`;
-    document.getElementById("forecast-dmg").textContent = `預計傷害：${f.amount}`;
-    const remHp = Math.max(0, defender.hp - f.amount);
-    document.getElementById("forecast-hp").textContent = `目標 HP：${defender.hp} → ${remHp}${remHp === 0 ? "（可擊倒!）" : ""}`;
-    const tags = [];
-    if (f.elevDiff > 0) tags.push(`⬆ 高地 +${Math.min(36, f.elevDiff * 12)}%`);
-    else if (f.elevDiff < 0) tags.push(`⬇ 低地 ${Math.max(-30, f.elevDiff * 10)}%`);
-    if (f.elemAdv) tags.push("✦ 光暗相剋 1.25x");
-    tags.push(`暴擊 ${f.critChance}%`);
-    document.getElementById("forecast-tags").innerHTML = tags.map((t) => `<span class="forecast-tag">${t}</span>`).join("");
-  }
-
-  showHealForecast(caster, ally, skill) {
-    const healAmt = Math.max(15, Math.round((this.getStat(caster, "mag") * 1.3 + 12) * (skill.power || 1.4)));
-    const panel = document.getElementById("forecast-panel");
-    panel.classList.remove("hidden");
-    document.getElementById("forecast-matchup").textContent = `${caster.name} ✚ ${ally.name}`;
-    document.getElementById("forecast-dmg").textContent = `預計回復：+${healAmt} HP`;
-    const newHp = Math.min(this.getStat(ally, "hp"), ally.hp + healAmt);
-    document.getElementById("forecast-hp").textContent = `目標 HP：${ally.hp} → ${newHp}`;
-    document.getElementById("forecast-tags").innerHTML = `<span class="forecast-tag">✨ 治癒術式</span>`;
   }
 
   getUnitAt(gx, gy) {
@@ -749,7 +768,7 @@ class EclipseWebGame {
 
   clearHighlights() {
     for (const tile of this.tileMap.values()) tile.hiGroup.visible = false;
-    this.clearHoverPreviews();
+    this.clearPendingAction();
   }
 
   highlightCoords(coords, fillHex, borderHex) {
@@ -763,52 +782,30 @@ class EclipseWebGame {
     }
   }
 
-  cancelSubmode() {
-    this.mode = "IDLE";
-    this.clearHighlights();
-    this.targetTiles.clear();
-    this.updateCommandButtons();
-    this.setModeHint(this.selectedUnit ? `已選取 ${this.selectedUnit.name}：請選擇右側指令或切換角色` : "點擊我方角色或上方頭像開始行動");
-  }
-
   selectUnit(unit, autoMove = false) {
     this.selectedUnit = unit;
     this.clearHighlights();
-    const up = document.getElementById("unit-panel");
-    const ap = document.getElementById("action-panel");
+    const dock = document.getElementById("bottom-dock");
+    const cmdStrip = document.getElementById("command-strip");
 
     if (!unit) {
       this.selectedRing.visible = false;
-      up.classList.add("hidden");
-      ap.classList.add("hidden");
-      this.setModeHint("點擊我方角色或上方頭像開始行動");
+      dock.classList.add("hidden");
+      this.setModeHint("點擊我方角色或上方名字列開始行動");
       this.renderAllyRoster();
       return;
     }
 
+    this.updateTerrainChip(unit.gx, unit.gy);
     this.selectedRing.position.set(unit.group.position.x, unit.group.position.y + 0.04, unit.group.position.z);
     this.selectedRing.visible = true;
+    dock.classList.remove("hidden");
 
-    up.classList.remove("hidden");
     const maxHp = this.getStat(unit, "hp");
     const maxMp = this.getStat(unit, "mp");
     const elemZh = { light: "☀光", dark: "☾暗", neutral: "✦星" }[unit.element] || "✦";
     document.getElementById("unit-portrait").src = `./assets/portraits/${unit.spriteKey}.png`;
     document.getElementById("unit-name").textContent = `${unit.name} Lv.${unit.level}`;
-    const pill = document.getElementById("unit-status-pill");
-    if (unit.team !== "player") {
-      pill.textContent = unit.is_boss ? "BOSS" : "敵軍";
-      pill.style.color = "#ff8fa3";
-    } else if (unit.hasActed) {
-      pill.textContent = "已待機";
-      pill.style.color = "#9e9ab0";
-    } else if (unit.hasMoved) {
-      pill.textContent = "已移動";
-      pill.style.color = "#ffe28c";
-    } else {
-      pill.textContent = "可行動";
-      pill.style.color = "#72f5a8";
-    }
     document.getElementById("unit-class").textContent = `${unit.classNameZh} · ${elemZh}`;
     document.getElementById("hp-bar-fill").style.width = `${Math.round((unit.hp / maxHp) * 100)}%`;
     document.getElementById("hp-text").textContent = `${unit.hp}/${maxHp}`;
@@ -827,7 +824,7 @@ class EclipseWebGame {
     document.getElementById("unit-equip-summary").textContent = `武:${wName}｜防:${aName}｜飾:${accName}`;
 
     const canAct = unit.team === "player" && !unit.hasActed && this.isPlayerPhase;
-    ap.classList.toggle("hidden", !canAct);
+    cmdStrip.classList.toggle("hidden", !canAct);
     if (canAct) {
       this.rebuildSkillsUI(unit);
       this.updateCommandButtons();
@@ -835,11 +832,11 @@ class EclipseWebGame {
         this.enterMoveMode();
       } else {
         this.mode = "IDLE";
-        this.setModeHint(`${unit.name} 已就位：請選擇攻擊、施放技能或待機（可點「取消移動」重走）`);
+        this.setModeHint(`${unit.name} 已就位：點擊下方普攻／技能／待機`);
       }
     } else {
       this.mode = "IDLE";
-      this.setModeHint(`檢視中：${unit.name}（${unit.classNameZh}）`);
+      this.setModeHint(`檢視：${unit.name}（${unit.classNameZh}）`);
     }
     this.renderAllyRoster();
   }
@@ -853,9 +850,8 @@ class EclipseWebGame {
       const btn = document.createElement("button");
       btn.className = `skill-btn ${this.mode === "SKILL" && this.activeSkillId === sid ? "active" : ""}`;
       btn.disabled = unit.mp < s.mp_cost;
-      btn.title = `${s.description}（射程 ${s.range_min}-${s.range_max}）`;
-      const aoeTag = s.aoe_radius > 0 ? " ✦範圍" : "";
-      btn.innerHTML = `<span>${s.name}${aoeTag}</span><span>MP ${s.mp_cost}</span>`;
+      const aoe = s.aoe_radius > 0 ? "✦" : "";
+      btn.textContent = `${aoe}${s.name} (${s.mp_cost})`;
       btn.onclick = () => this.enterSkillMode(sid);
       skillList.appendChild(btn);
     }
@@ -965,7 +961,6 @@ class EclipseWebGame {
     this.clearHighlights();
     this.highlightCoords(this.reachableCache.destinations, 0x2699ff, 0x99e0ff);
 
-    // Also highlight enemies currently in basic attack range in crimson for 1-click attack!
     const atkEnemies = this.units
       .filter((u) => u.alive && u.team !== this.selectedUnit.team && this.isInBasicAttackRange(this.selectedUnit, u))
       .map((u) => [u.gx, u.gy]);
@@ -973,7 +968,7 @@ class EclipseWebGame {
 
     this.mode = "MOVE";
     this.updateCommandButtons();
-    this.setModeHint(`📍 ${this.selectedUnit.name} 移動模式：點擊藍色格子移動（滑鼠懸停可預覽路徑），或直接點紅格敵人攻擊`);
+    this.setModeHint(`點藍色格預覽移動，再點一次或按「確認」執行`);
   }
 
   undoMove() {
@@ -998,7 +993,7 @@ class EclipseWebGame {
     this.highlightCoords(coords, 0xf2384c, 0xff9ea8);
     this.mode = "ATTACK";
     this.updateCommandButtons();
-    this.setModeHint(`⚔ 普攻模式：點擊紅色範圍內的敵人（懸停可檢視傷害預測）｜ESC 取消`);
+    this.setModeHint(`點擊紅格內的敵人查看傷害預測，再確認攻擊`);
   }
 
   enterSkillMode(skillId) {
@@ -1009,15 +1004,11 @@ class EclipseWebGame {
     const coords = this.getTilesInRange(this.selectedUnit.gx, this.selectedUnit.gy, s.range_min, s.range_max);
     this.targetTiles = new Set(coords.map(([x, y]) => keyOf(x, y)));
     this.clearHighlights();
-    if (s.type === "damage") {
-      this.highlightCoords(coords, 0xb84dff, 0xe8b8ff);
-    } else {
-      this.highlightCoords(coords, 0x2de080, 0xa8ffd0);
-    }
+    if (s.type === "damage") this.highlightCoords(coords, 0xb84dff, 0xe8b8ff);
+    else this.highlightCoords(coords, 0x2de080, 0xa8ffd0);
     this.mode = "SKILL";
     this.updateCommandButtons();
-    const tgtLabel = s.type === "damage" ? "敵方目標" : "我方友軍";
-    this.setModeHint(`✨ 技能【${s.name}】：點擊高亮格內的${tgtLabel}${s.aoe_radius > 0 ? "（橘色預覽範圍效果）" : ""}｜ESC 取消`);
+    this.setModeHint(`【${s.name}】點高亮格預覽目標，再按「確認施放」`);
   }
 
   openEquipModal() {
@@ -1062,31 +1053,86 @@ class EclipseWebGame {
     unit.spriteMat.color.setHex(0x8c8ca6);
   }
 
-  async onBoardClick(gx, gy, clickedUnit) {
+  /**
+   * Mobile Two-Step Tap Handler:
+   * - Tap 1 on a valid move/attack/skill tile: previews path/AoE & opens Confirm Bar with Damage Forecast.
+   * - Tap 2 on the SAME tile (or tap the big Confirm button): executes immediately!
+   */
+  async onBoardTap(gx, gy, clickedUnit) {
+    this.updateTerrainChip(gx, gy);
+    const tile = this.tileMap.get(keyOf(gx, gy));
     const k = keyOf(gx, gy);
+
     if (this.mode === "MOVE") {
       if (this.reachableCache?.destSet.has(k)) {
-        await this.executeMove(this.selectedUnit, gx, gy);
+        // Second tap on same destination confirms immediately!
+        if (this.pendingAction?.type === "MOVE" && this.pendingAction.gx === gx && this.pendingAction.gy === gy) {
+          await this.commitPendingAction();
+          return;
+        }
+        this.clearPendingAction();
+        this.pendingAction = { type: "MOVE", gx, gy };
+        this.cursorGroup.position.copy(tile.worldPos);
+        this.cursorGroup.visible = true;
+        const path = this.reconstructPath(this.reachableCache.cameFrom, k);
+        this.drawPathPreview(path);
+        const info = TERRAIN_INFO[tile.terrain] || TERRAIN_INFO.grass;
+        this.showConfirmBar(
+          `移動至 ${info.name}（高度 Lv.${tile.elevation}）`,
+          `防禦 +${info.def}｜閃避 +${info.evade}%（再點此格或按確認）`,
+          "✓ 確認移動",
+          false
+        );
         return;
       }
-      // Direct 1-click attack if clicking an adjacent/in-range enemy while in MOVE mode!
+
+      // Direct attack preview if tapping an enemy in range while in MOVE mode
       if (clickedUnit && clickedUnit.team !== this.selectedUnit.team && this.isInBasicAttackRange(this.selectedUnit, clickedUnit)) {
-        await this.executeBasicAttack(this.selectedUnit, clickedUnit);
+        if (this.pendingAction?.type === "ATTACK" && this.pendingAction.targetUnit === clickedUnit) {
+          await this.commitPendingAction();
+          return;
+        }
+        this.previewAttackConfirm(clickedUnit, this.makeBasicSkill(this.selectedUnit), "ATTACK", gx, gy);
         return;
       }
     } else if (this.mode === "ATTACK") {
       if (this.targetTiles.has(k) && clickedUnit && clickedUnit.team !== this.selectedUnit.team) {
-        await this.executeBasicAttack(this.selectedUnit, clickedUnit);
+        if (this.pendingAction?.type === "ATTACK" && this.pendingAction.targetUnit === clickedUnit) {
+          await this.commitPendingAction();
+          return;
+        }
+        this.previewAttackConfirm(clickedUnit, this.makeBasicSkill(this.selectedUnit), "ATTACK", gx, gy);
         return;
       }
     } else if (this.mode === "SKILL") {
       if (this.targetTiles.has(k)) {
-        await this.executeSkill(this.selectedUnit, this.activeSkillId, gx, gy);
+        if (this.pendingAction?.type === "SKILL" && this.pendingAction.gx === gx && this.pendingAction.gy === gy) {
+          await this.commitPendingAction();
+          return;
+        }
+        const s = this.skills[this.activeSkillId];
+        this.clearPendingAction();
+        this.pendingAction = { type: "SKILL", skillId: this.activeSkillId, gx, gy };
+        this.cursorGroup.position.copy(tile.worldPos);
+        this.cursorGroup.visible = true;
+        if (s.aoe_radius > 0) this.drawAoePreview(gx, gy, s.aoe_radius);
+
+        if (s.type === "damage" && clickedUnit && clickedUnit.team !== this.selectedUnit.team) {
+          const f = this.calcDamage(this.selectedUnit, clickedUnit, s, true);
+          const rem = Math.max(0, clickedUnit.hp - f.amount);
+          const extra = [f.elevDiff > 0 ? `高地+${Math.min(36, f.elevDiff * 12)}%` : "", f.elemAdv ? "光暗1.25x" : "", `暴擊${f.critChance}%`].filter(Boolean).join("｜");
+          this.showConfirmBar(`✨ ${s.name} ➔ ${clickedUnit.name}（傷害 ${f.amount}）`, `HP ${clickedUnit.hp}→${rem}｜${extra}`, "✨ 確認施放", true);
+        } else if (s.type === "heal") {
+          const healAmt = Math.max(15, Math.round((this.getStat(this.selectedUnit, "mag") * 1.3 + 12) * (s.power || 1.4)));
+          this.showConfirmBar(`✨ ${s.name}（預計回復 +${healAmt} HP）`, s.aoe_radius > 0 ? "橘色範圍內友軍皆受惠" : "治療指定友軍", "✨ 確認治療", false);
+        } else {
+          this.showConfirmBar(`✨ 施放【${s.name}】於 (${gx},${gy})`, s.description, "✨ 確認施放", s.type === "damage");
+        }
         return;
       }
     }
 
-    // Otherwise select clicked unit (auto-open move tiles if it's an unmoved ally)
+    // Otherwise select tapped unit (or clear selection)
     if (clickedUnit) {
       this.selectUnit(clickedUnit, clickedUnit.team === "player" && !clickedUnit.hasMoved);
     } else {
@@ -1094,12 +1140,33 @@ class EclipseWebGame {
     }
   }
 
+  previewAttackConfirm(defender, skill, type, gx, gy) {
+    this.clearPendingAction();
+    this.pendingAction = { type, targetUnit: defender, gx, gy };
+    const tile = this.tileMap.get(keyOf(gx, gy));
+    this.cursorGroup.position.copy(tile.worldPos);
+    this.cursorGroup.visible = true;
+    const f = this.calcDamage(this.selectedUnit, defender, skill, true);
+    const rem = Math.max(0, defender.hp - f.amount);
+    const tags = [];
+    if (f.elevDiff > 0) tags.push(`高地+${Math.min(36, f.elevDiff * 12)}%`);
+    else if (f.elevDiff < 0) tags.push(`低地${Math.max(-30, f.elevDiff * 10)}%`);
+    if (f.elemAdv) tags.push("光暗1.25x");
+    tags.push(`暴擊${f.critChance}%`);
+    this.showConfirmBar(
+      `⚔ 攻擊 ${defender.name}（預計傷害 ${f.amount}）`,
+      `HP ${defender.hp} → ${rem}${rem === 0 ? "【擊倒】" : ""}｜${tags.join("｜")}`,
+      "⚔ 確認攻擊",
+      true
+    );
+  }
+
   async animateMoveAlongPath(unit, path) {
     unit.busyAnim = true;
     for (const [nx, ny] of path) {
       const targetPos = this.tileMap.get(keyOf(nx, ny)).worldPos;
-      if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.36;
-      else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.36;
+      if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.38;
+      else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.38;
       unit.spriteTex.offset.x = 0.25;
 
       const start = unit.group.position.clone();
@@ -1144,8 +1211,8 @@ class EclipseWebGame {
 
   async playAttackAnim(unit, targetPos) {
     unit.busyAnim = true;
-    if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.36;
-    else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.36;
+    if (targetPos.x < unit.group.position.x) unit.sprite.scale.x = -1.38;
+    else if (targetPos.x > unit.group.position.x) unit.sprite.scale.x = 1.38;
     unit.spriteTex.offset.x = 0.5;
 
     const orig = unit.group.position.clone();
@@ -1205,12 +1272,8 @@ class EclipseWebGame {
 
   async playVFX(vfxType, worldPos) {
     const colorMap = {
-      holy_slash: 0xffe46b,
-      radiant_pillar: 0xfff08a,
-      shadow_slash: 0xd040ff,
-      dark_nova: 0x9c28e8,
-      starfall: 0x62d9ff,
-      heal_aura: 0x4ef597
+      holy_slash: 0xffe46b, radiant_pillar: 0xfff08a, shadow_slash: 0xd040ff,
+      dark_nova: 0x9c28e8, starfall: 0x62d9ff, heal_aura: 0x4ef597
     };
     const col = colorMap[vfxType] || 0xffe488;
     let mesh;
@@ -1253,8 +1316,7 @@ class EclipseWebGame {
           mesh.scale.set(s, s * 0.7, s);
         } else if (vfxType === "starfall") {
           mesh.position.y = worldPos.y + 3.5 * (1 - p) + 0.35;
-          const s = p > 0.7 ? 1 + (p - 0.7) * 5 : 0.7;
-          mesh.scale.setScalar(s);
+          mesh.scale.setScalar(p > 0.7 ? 1 + (p - 0.7) * 5 : 0.7);
         } else if (vfxType === "heal_aura") {
           mesh.position.y = worldPos.y + 0.25 + p * 1.2;
         } else if (vfxType === "radiant_pillar") {
@@ -1368,7 +1430,7 @@ class EclipseWebGame {
     if (!nextReady) {
       this.startEnemyPhase();
     } else {
-      this.setModeHint(`尚有我方單位可行動（點擊上方角色列可快速切換）`);
+      this.setModeHint(`點上方角色列可切換下一位可行動隊友`);
     }
   }
 
@@ -1387,6 +1449,7 @@ class EclipseWebGame {
       enemy.hasMoved = false;
       enemy.hasActed = false;
       enemy.spriteMat.color.setHex(0xffffff);
+      this.focusCameraOn(enemy.gx, enemy.gy);
       await this.runEnemyAI(enemy);
       await sleep(180);
     }
@@ -1418,7 +1481,10 @@ class EclipseWebGame {
     await this.showBanner(`第 ${this.turnNumber} 回合 — 我方回合`, "#7dd3fc");
     this.mode = "IDLE";
     const firstReady = this.units.find((u) => u.alive && u.team === "player");
-    if (firstReady) this.selectUnit(firstReady, true);
+    if (firstReady) {
+      this.focusCameraOn(firstReady.gx, firstReady.gy);
+      this.selectUnit(firstReady, true);
+    }
   }
 
   async runEnemyAI(enemy) {
@@ -1458,11 +1524,8 @@ class EclipseWebGame {
         return;
       }
     }
-    if (finalDist <= desiredRange) {
-      await this.executeBasicAttack(enemy, target);
-    } else {
-      this.markUnitDone(enemy);
-    }
+    if (finalDist <= desiredRange) await this.executeBasicAttack(enemy, target);
+    else this.markUnitDone(enemy);
   }
 
   async checkBattleEnd(defeatedUnit) {
@@ -1474,7 +1537,7 @@ class EclipseWebGame {
       this.mode = "BUSY";
       const vicKey = this.currentStageId === "ch01_dawn_bridge" ? "victory" : `${this.currentStageId}_victory`;
       await this.playDialogue(this.dialogueData.scenes[vicKey] || []);
-      await this.showBanner(`VICTORY — ${this.mapData.title} 勝利！`, "#ffe26a", true, Boolean(this.mapData.next_map_id));
+      await this.showBanner(`VICTORY — 戰鬥勝利！`, "#ffe26a", true, Boolean(this.mapData.next_map_id));
     } else if (playersAlive === 0) {
       this.battleEnded = true;
       this.mode = "BUSY";
@@ -1520,7 +1583,7 @@ class EclipseWebGame {
         clearInterval(this.typewriterTimer);
         this.isTyping = false;
       }
-    }, 24);
+    }, 22);
   }
 
   advanceDialogue() {
@@ -1559,10 +1622,10 @@ class EclipseWebGame {
     nextBtn.classList.toggle("hidden", !hasNext);
     if (hasNext) {
       const nextMeta = this.stages.find((s) => s.id === this.mapData.next_map_id);
-      nextBtn.textContent = nextMeta ? `▶ 下一戰：${nextMeta.title} [${nextMeta.size_label}]` : "▶ 前往下一戰役";
+      nextBtn.textContent = nextMeta ? `▶ 下一戰：${nextMeta.title}` : "▶ 前往下一戰役";
     }
     if (!sticky) {
-      await sleep(1050);
+      await sleep(1000);
       banner.classList.add("hidden");
     }
   }
@@ -1572,29 +1635,17 @@ class EclipseWebGame {
     const dt = Math.min(0.05, this.clock.getDelta());
     const elapsed = this.clock.elapsedTime;
 
-    if (this.mode !== "TITLE" && this.mapData) {
-      const move = new THREE.Vector3();
-      if (this.keysDown.has("KeyW") || this.keysDown.has("ArrowUp")) move.z -= 1;
-      if (this.keysDown.has("KeyS") || this.keysDown.has("ArrowDown")) move.z += 1;
-      if (this.keysDown.has("KeyA") || this.keysDown.has("ArrowLeft")) move.x -= 1;
-      if (this.keysDown.has("KeyD") || this.keysDown.has("ArrowRight")) move.x += 1;
-      if (this.keysDown.has("KeyQ")) { this.camYaw += dt * 1.4; this.updateCamera(); }
-      if (this.keysDown.has("KeyE")) { this.camYaw -= dt * 1.4; this.updateCamera(); }
-      if (move.lengthSq() > 0) {
-        move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.camYaw);
-        this.camPivot.addScaledVector(move, dt * 9.0);
-        this.camPivot.x = Math.max(0, Math.min(this.mapData.width - 1, this.camPivot.x));
-        this.camPivot.z = Math.max(0, Math.min(this.mapData.height - 1, this.camPivot.z));
-        this.updateCamera();
-      }
-    } else if (this.mode === "TITLE") {
-      this.camYaw += dt * 0.14;
-      this.updateCamera();
+    if (this.mode === "TITLE") {
+      this.targetCamYaw += dt * 0.14;
     }
 
-    // Bobbing cursor pointer & pulsing highlight opacity
+    // Smooth camera damping for mobile pan & 45° button rotation
+    this.camPivot.lerp(this.targetCamPivot, Math.min(1, dt * 10.0));
+    this.camYaw += (this.targetCamYaw - this.camYaw) * Math.min(1, dt * 10.0);
+    this.updateCamera();
+
     const cone = this.cursorGroup.getObjectByName("pointerCone");
-    if (cone) cone.position.y = 1.65 + Math.sin(elapsed * 5.0) * 0.14;
+    if (cone) cone.position.y = 1.68 + Math.sin(elapsed * 5.2) * 0.14;
     if (this.selectedRing.visible) {
       const s = 1.0 + Math.sin(elapsed * 4.5) * 0.08;
       this.selectedRing.scale.set(s, s, 1);
@@ -1617,8 +1668,8 @@ class EclipseWebGame {
   }
 }
 
-const game = new EclipseWebGame();
+const game = new EclipseMobileGame();
 game.init().catch((err) => {
   console.error("Failed to initialize Eclipse Chronicles:", err);
-  alert("遊戲載入失敗，請確認瀏覽器支援 WebGL 並重新整理。");
+  alert("遊戲載入失敗，請確認手機瀏覽器支援 WebGL 並重新整理。");
 });

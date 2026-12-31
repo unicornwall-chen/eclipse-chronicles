@@ -155,30 +155,50 @@ func _process(delta: float) -> void:
 		_update_camera_transform()
 
 
+var _touches: Dictionary = {}
+var _touch_drag_dist: float = 0.0
+var _was_multi_touch: bool = false
+var _last_pinch_dist: float = 0.0
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_RIGHT:
-			_is_orbiting = event.pressed
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			_cam_distance = clampf(_cam_distance - 1.1, 7.0, 20.0)
-			_update_camera_transform()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			_cam_distance = clampf(_cam_distance + 1.1, 7.0, 20.0)
-			_update_camera_transform()
-		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			if _mode != Mode.BUSY and _is_player_phase and not _battle_ended:
-				var coord := _raycast_grid(event.position)
-				if coord.x >= 0:
-					_handle_tile_click(coord)
-	elif event is InputEventMouseMotion:
-		if _is_orbiting:
-			_cam_yaw -= event.relative.x * 0.35
-			_update_camera_transform()
-		elif _mode != Mode.BUSY:
-			var hover := _raycast_grid(event.position)
-			if hover.x >= 0:
-				_grid.set_cursor(hover)
-				_hud.update_terrain_info(hover, _grid.get_tile(hover))
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+			if _touches.size() == 1:
+				_touch_drag_dist = 0.0
+				_was_multi_touch = false
+			elif _touches.size() == 2:
+				_was_multi_touch = true
+				var pts: Array = _touches.values()
+				_last_pinch_dist = pts[0].distance_to(pts[1])
+		else:
+			_touches.erase(event.index)
+			if _touches.is_empty() and not _was_multi_touch and _touch_drag_dist <= 16.0:
+				if _mode != Mode.BUSY and _is_player_phase and not _battle_ended:
+					var coord := _raycast_grid(event.position)
+					if coord.x >= 0:
+						_grid.set_cursor(coord)
+						_hud.update_terrain_info(coord, _grid.get_tile(coord))
+						_handle_tile_click(coord)
+	elif event is InputEventScreenDrag:
+		_touches[event.index] = event.position
+		if _touches.size() == 1 and not _was_multi_touch:
+			_touch_drag_dist += event.relative.length()
+			if _touch_drag_dist > 10.0:
+				var pan_scale: float = _cam_distance * 0.0016
+				var move_vec := Vector3(-event.relative.x, 0.0, -event.relative.y).rotated(Vector3.UP, deg_to_rad(_cam_yaw))
+				_cam_pivot.position += move_vec * pan_scale
+				_cam_pivot.position.x = clampf(_cam_pivot.position.x, 0.0, float(_grid.map_width))
+				_cam_pivot.position.z = clampf(_cam_pivot.position.z, 0.0, float(_grid.map_height))
+				_update_camera_transform()
+		elif _touches.size() == 2:
+			var pts: Array = _touches.values()
+			var dist: float = pts[0].distance_to(pts[1])
+			if _last_pinch_dist > 0.0:
+				_cam_distance = clampf(_cam_distance - (dist - _last_pinch_dist) * 0.025, 7.0, 22.0)
+				_update_camera_transform()
+			_last_pinch_dist = dist
 
 
 func _raycast_grid(screen_pos: Vector2) -> Vector2i:
