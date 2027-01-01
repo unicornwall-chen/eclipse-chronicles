@@ -22,7 +22,7 @@
   "terrain_rows": [
     "FFGGRRWWDDGGFF",
     "FGGGRRWWDDGFFF",
-    "GGLGGSWWSDGGFG",
+    "GGLGGSBBSDGGFG",
     "GGSSSSWWSSSSGG",
     "GSSSSBBBBSSSSG",
     "GSSSSBBBBSSSSG",
@@ -32,9 +32,9 @@
     "FFGGGRWWRGGFFF"
   ],
   "elevation_rows": [
-    [2,2,2,3,4,4,0,0,3,3,2,2,2,2],
     [2,2,2,3,3,3,0,0,3,3,2,2,2,2],
-    [1,2,2,2,2,2,0,0,2,2,2,2,1,1],
+    [2,2,2,3,3,3,0,0,3,3,2,2,2,2],
+    [1,2,2,2,2,2,2,2,2,2,2,2,1,1],
     [1,1,2,2,2,2,0,0,2,2,2,2,1,1],
     [1,1,2,2,2,2,2,2,2,2,2,2,1,1],
     [1,1,2,2,2,2,2,2,2,2,2,2,1,1],
@@ -50,7 +50,7 @@
       "class_id": "paladin",
       "team": "player",
       "level": 3,
-      "x": 3,
+      "x": 4,
       "y": 4,
       "equipment": {"weapon": "dawn_blade", "armor": "silver_plate", "accessory": "sun_crest"}
     },
@@ -60,9 +60,9 @@
       "class_id": "priestess",
       "team": "player",
       "level": 3,
-      "x": 2,
+      "x": 3,
       "y": 5,
-      "equipment": {"weapon": "radiant_staff", "armor": "star_robe", "accessory": ""}
+      "equipment": {"weapon": "radiant_staff", "armor": "star_robe", "accessory": "sun_crest"}
     },
     {
       "unit_id": "nox",
@@ -70,7 +70,7 @@
       "class_id": "shadow_blade",
       "team": "player",
       "level": 3,
-      "x": 3,
+      "x": 4,
       "y": 2,
       "equipment": {"weapon": "night_daggers", "armor": "shadow_cloak", "accessory": "wing_boots"}
     },
@@ -80,9 +80,9 @@
       "class_id": "arcane_mage",
       "team": "player",
       "level": 3,
-      "x": 1,
+      "x": 2,
       "y": 4,
-      "equipment": {"weapon": "astral_codex", "armor": "star_robe", "accessory": ""}
+      "equipment": {"weapon": "astral_codex", "armor": "star_robe", "accessory": "eclipse_ring"}
     },
     {
       "unit_id": "kelvin_boss",
@@ -90,17 +90,17 @@
       "class_id": "dark_knight",
       "team": "enemy",
       "is_boss": true,
-      "level": 4,
-      "x": 10,
+      "level": 2,
+      "x": 11,
       "y": 4,
-      "equipment": {"weapon": "obsidian_greatsword", "armor": "silver_plate", "accessory": "eclipse_ring"}
+      "equipment": {"weapon": "obsidian_greatsword", "armor": "", "accessory": ""}
     },
     {
       "unit_id": "enemy_sol_1",
       "name": "蝕影步兵甲",
       "class_id": "dark_soldier",
       "team": "enemy",
-      "level": 2,
+      "level": 1,
       "x": 8,
       "y": 4,
       "equipment": {"weapon": "", "armor": "", "accessory": ""}
@@ -110,7 +110,7 @@
       "name": "蝕影步兵乙",
       "class_id": "dark_soldier",
       "team": "enemy",
-      "level": 2,
+      "level": 1,
       "x": 8,
       "y": 5,
       "equipment": {"weapon": "", "armor": "", "accessory": ""}
@@ -120,19 +120,19 @@
       "name": "幽影弓手",
       "class_id": "dark_archer",
       "team": "enemy",
-      "level": 2,
+      "level": 1,
       "x": 9,
-      "y": 1,
-      "equipment": {"weapon": "", "armor": "shadow_cloak", "accessory": ""}
+      "y": 2,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
     },
     {
       "unit_id": "enemy_mage_1",
       "name": "暗月術士",
       "class_id": "dark_mage",
       "team": "enemy",
-      "level": 3,
+      "level": 2,
       "x": 10,
-      "y": 8,
+      "y": 7,
       "equipment": {"weapon": "", "armor": "", "accessory": ""}
     }
   ]

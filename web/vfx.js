@@ -205,7 +205,7 @@ export class EclipseVFXEngine {
         const side = s === 0 ? -0.58 : 0.58;
         const strikePos = targetPos.clone().addScaledVector(dir, side);
         caster.group.position.copy(strikePos);
-        caster.spriteTex.offset.x = 0.5;
+        caster.setFrame?.(2);
         await this._playShadowCrossSlash(targetPos);
         this._spawnAfterimage(caster, strikePos, 0xd86bff);
         if (s < strikes - 1) await this._wait(70);
@@ -214,7 +214,7 @@ export class EclipseVFXEngine {
       caster.group.position.copy(orig);
     } else if (skill.id === "shadow_arrow" || skill.vfx === "arrow_shot") {
       // Bow draw + luminous arrow projectile!
-      caster.spriteTex.offset.x = 0.5;
+      caster.setFrame?.(2);
       await this._playArrowProjectile(orig, targetPos, element === "light" ? 0xffe470 : 0xc95cff);
     } else if (vfxType === "holy_slash" || (vfxType === "shadow_slash" && dist <= 1.65)) {
       // Melee Dash + Afterimages + Slash
@@ -222,7 +222,7 @@ export class EclipseVFXEngine {
       dir.y = 0;
       if (dir.lengthSq() > 0.01) dir.normalize();
       const dashPos = dist > 0.8 ? targetPos.clone().addScaledVector(dir, -0.52) : orig.clone().addScaledVector(dir, 0.36);
-      caster.spriteTex.offset.x = 0.5;
+      caster.setFrame?.(2);
       const tint = element === "light" ? 0xffe478 : 0xc052ff;
 
       await this._tween(150, (p) => {
@@ -243,7 +243,7 @@ export class EclipseVFXEngine {
       // Magic / AoE Cast: spin circle under caster + levitate + unleash spell!
       const castTex = element === "light" ? this.textures.circleLight : element === "dark" ? this.textures.circleDark : this.textures.circleStar;
       this._spawnMagicCircle(orig, castTex, 0.85, 520);
-      caster.spriteTex.offset.x = 0.5;
+      caster.setFrame?.(2);
       await this._tween(180, (p) => {
         caster.group.position.y = orig.y + Math.sin(p * Math.PI * 0.5) * 0.26;
       });
@@ -260,7 +260,7 @@ export class EclipseVFXEngine {
     }
 
     caster.group.position.copy(orig);
-    caster.spriteTex.offset.x = 0;
+    caster.setFrame?.(0);
     caster.busyAnim = false;
   }
 

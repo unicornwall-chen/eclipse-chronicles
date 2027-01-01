@@ -11,14 +11,14 @@ const TILE_SIZE = 1.0;
 const ELEV_STEP = 0.45;
 
 const TERRAIN_INFO = {
-  grass: { name: "青翠草地", move_cost: 1, def: 0, evade: 0, passable: true, tex: "./assets/textures/tile_grass.png?v=px4" },
-  forest: { name: "幽密林地", move_cost: 2, def: 2, evade: 15, passable: true, tex: "./assets/textures/tile_forest.png?v=px4" },
-  stone: { name: "石板大道", move_cost: 1, def: 1, evade: 0, passable: true, tex: "./assets/textures/tile_stone.png?v=px4" },
-  ruins: { name: "古代遺跡", move_cost: 1, def: 3, evade: 10, passable: true, regen: 0.08, tex: "./assets/textures/tile_ruins.png?v=px4" },
-  bridge: { name: "曙光石橋", move_cost: 1, def: 0, evade: 0, passable: true, tex: "./assets/textures/tile_bridge.png?v=px4" },
-  water: { name: "激流河道", move_cost: 99, def: 0, evade: 0, passable: false, tex: "./assets/textures/tile_water.png?v=px4" },
-  light_altar: { name: "聖光祭壇", move_cost: 1, def: 2, evade: 5, passable: true, light_boost: 0.2, tex: "./assets/textures/tile_light_altar.png?v=px4" },
-  dark_rift: { name: "蝕影裂隙", move_cost: 2, def: 1, evade: 5, passable: true, dark_boost: 0.2, tex: "./assets/textures/tile_dark_rift.png?v=px4" }
+  grass: { name: "青翠草地", icon: "ico-grass", special: false, move_cost: 1, def: 0, evade: 0, passable: true, tex: "./assets/textures/tile_grass.png?v=px4", desc: "開闊平坦的戰場地形，行動消耗低，適合正面機動與繞背突襲。" },
+  forest: { name: "幽密林地", icon: "ico-tree", special: true, move_cost: 2, def: 2, evade: 15, passable: true, tex: "./assets/textures/tile_forest.png?v=px4", desc: "林木掩護提供防禦 +2 與閃避 +15%，移動消耗 2，適合伏擊與防守。" },
+  stone: { name: "石板大道", icon: "ico-stone", special: false, move_cost: 1, def: 1, evade: 0, passable: true, tex: "./assets/textures/tile_stone.png?v=px4", desc: "堅固石磚鋪設的大道，提供防禦 +1 且行軍順暢。" },
+  ruins: { name: "古代遺跡", icon: "ico-ruin", special: true, move_cost: 1, def: 3, evade: 10, passable: true, regen: 0.08, tex: "./assets/textures/tile_ruins.png?v=px4", desc: "遠古聖約遺跡：防禦 +3、閃避 +10%，我方回合開始時回復 8% 最大生命。" },
+  bridge: { name: "曙光石橋", icon: "ico-bridge", special: true, move_cost: 1, def: 0, evade: 0, passable: true, tex: "./assets/textures/tile_bridge.png?v=px4", desc: "跨越激流河道的咽喉要道，由重裝騎士守住橋頭可有效阻截敵軍。" },
+  water: { name: "激流河道", icon: "ico-wave", special: true, move_cost: 99, def: 0, evade: 0, passable: false, tex: "./assets/textures/tile_water.png?v=px4", desc: "湍急深水無法步行通行，但遠程弓箭與星辰魔法可越河攻擊對岸！" },
+  light_altar: { name: "聖光祭壇", icon: "ico-sun", special: true, move_cost: 1, def: 2, evade: 5, passable: true, light_boost: 0.2, tex: "./assets/textures/tile_light_altar.png?v=px4", desc: "聖陽索爾祝福之地：光屬性攻擊與技能傷害 +20%，並提供防禦 +2。" },
+  dark_rift: { name: "蝕影裂隙", icon: "ico-moon", special: true, move_cost: 2, def: 1, evade: 5, passable: true, dark_boost: 0.2, tex: "./assets/textures/tile_dark_rift.png?v=px4", desc: "暗陽諾克圖斯魔力湧動之處：暗屬性技能傷害 +20%，防禦 +1。" }
 };
 
 const PARTY_INVENTORY = [
@@ -163,6 +163,10 @@ class EclipseMobileGame {
         }
       })
     );
+
+    // Preload narrator half-body bust for instant opening dialogue
+    const narratorPreload = new Image();
+    narratorPreload.src = "./assets/portraits/narrator_chronicle.jpg";
 
     this.titleFx = new TitleCoverFX(document.getElementById("title-fx-canvas"));
     this.setupThree();
@@ -646,13 +650,14 @@ class EclipseMobileGame {
       group.position.copy(tile.worldPos);
 
       const spriteTex = this.loadPixelTex(`./assets/sprites/${cls.sprite}.png?v=hd2d3`);
+      spriteTex.wrapS = THREE.RepeatWrapping;
+      spriteTex.wrapT = THREE.ClampToEdgeWrapping;
       spriteTex.repeat.set(0.25, 1);
       spriteTex.offset.set(0, 0);
       const spriteMat = new THREE.SpriteMaterial({ map: spriteTex, transparent: true, alphaTest: 0.1 });
       const sprite = new THREE.Sprite(spriteMat);
       sprite.scale.set(1.54, 1.54, 1);
       sprite.position.set(0, 0.76, 0);
-      if (uCfg.team === "enemy") sprite.scale.x = -1.54;
       group.add(sprite);
 
       // Generous invisible touch hitbox for fat-finger friendly tapping!
@@ -671,15 +676,15 @@ class EclipseMobileGame {
       ring.position.y = 0.02;
       group.add(ring);
 
-      // 3D Directional Facing Chevron at unit feet (clearly shows exact N/S/E/W facing)
+      // 3D Directional Facing Chevron at unit feet (clearly shows exact front/back for Backstabs)
       const facingGroup = new THREE.Group();
-      facingGroup.position.y = 0.045;
+      facingGroup.position.y = 0.05;
       const chevron = new THREE.Mesh(
-        new THREE.ConeGeometry(0.12, 0.22, 3),
-        new THREE.MeshBasicMaterial({ color: uCfg.team === "player" ? 0xffe970 : 0xff6e92 })
+        new THREE.ConeGeometry(0.145, 0.28, 3),
+        new THREE.MeshBasicMaterial({ color: uCfg.team === "player" ? 0xffe970 : 0xff5a84 })
       );
       chevron.rotation.x = Math.PI / 2;
-      chevron.position.z = 0.44;
+      chevron.position.z = 0.46;
       facingGroup.add(chevron);
       const initFacing = new THREE.Vector3(uCfg.team === "player" ? 1 : -1, 0, 0);
       facingGroup.rotation.y = Math.atan2(initFacing.x, initFacing.z);
@@ -712,6 +717,8 @@ class EclipseMobileGame {
         gx: uCfg.x,
         gy: uCfg.y,
         facingDir: initFacing,
+        flipX: uCfg.team === "enemy",
+        currentFrame: 0,
         preMovePos: null,
         preMoveFacing: null,
         alive: true,
@@ -720,14 +727,24 @@ class EclipseMobileGame {
         animTimer: Math.random() * 0.4,
         animFrame: 0,
         busyAnim: false,
-        group, sprite, spriteTex, spriteMat, ring, facingGroup, hpCanvas, hpTex, hitbox
+        group, sprite, spriteTex, spriteMat, ring, facingGroup, hpCanvas, hpTex, hitbox,
+        setFrame(f) {
+          this.currentFrame = f;
+          if (this.flipX) {
+            this.spriteTex.repeat.x = -0.25;
+            this.spriteTex.offset.x = (f + 1) * 0.25;
+          } else {
+            this.spriteTex.repeat.x = 0.25;
+            this.spriteTex.offset.x = f * 0.25;
+          }
+        }
       };
       hitbox.userData = { unit };
 
       unit.hp = this.getStat(unit, "hp");
       unit.mp = this.getStat(unit, "mp");
       this.redrawHpBar(unit);
-      this.updateUnitSpriteFlip(unit);
+      this.updateUnitSpriteFlip(unit, true);
       this.units.push(unit);
     }
   }
@@ -738,17 +755,22 @@ class EclipseMobileGame {
     if (unit.facingGroup) {
       unit.facingGroup.rotation.y = Math.atan2(unit.facingDir.x, unit.facingDir.z);
     }
-    this.updateUnitSpriteFlip(unit);
+    this.updateUnitSpriteFlip(unit, true);
   }
 
-  updateUnitSpriteFlip(unit) {
-    if (!unit?.facingDir || !unit?.sprite) return;
+  updateUnitSpriteFlip(unit, force = false) {
+    if (!unit?.facingDir || !unit?.spriteTex) return;
     // Camera screen-right vector on XZ plane
     const camRightX = Math.cos(this.camYaw);
     const camRightZ = -Math.sin(this.camYaw);
     const dot = unit.facingDir.x * camRightX + unit.facingDir.z * camRightZ;
-    if (Math.abs(dot) > 0.05) {
-      unit.sprite.scale.x = dot >= 0 ? 1.54 : -1.54;
+    let nextFlip = unit.flipX;
+    if (Math.abs(dot) > 0.04) {
+      nextFlip = dot < 0;
+    }
+    if (force || nextFlip !== unit.flipX) {
+      unit.flipX = nextFlip;
+      unit.setFrame(unit.currentFrame);
     }
   }
 
@@ -816,6 +838,11 @@ class EclipseMobileGame {
     const el = document.getElementById(modalId);
     if (el) el.classList.add("hidden");
     this.syncBodyOverlayState();
+    if (modalId === "guide-modal" && this.guideResolve) {
+      const r = this.guideResolve;
+      this.guideResolve = null;
+      r();
+    }
   }
 
   openTitleMenu() {
@@ -1278,6 +1305,41 @@ class EclipseMobileGame {
       this.audio.playSfx("ui_cancel");
       this.closeModal("stage-modal");
     };
+    document.getElementById("btn-title-guide").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      this.openModal("guide-modal");
+    };
+    document.getElementById("btn-guide").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("skill-popover").classList.add("hidden");
+      this.openModal("guide-modal");
+    };
+    document.getElementById("btn-close-guide").onclick = () => {
+      this.audio.playSfx("ui_confirm");
+      this.closeModal("guide-modal");
+      if (this.guideResolve) {
+        const r = this.guideResolve;
+        this.guideResolve = null;
+        r();
+      }
+    };
+    document.getElementById("btn-close-ti").onclick = () => {
+      document.getElementById("terrain-inspector").classList.add("hidden");
+    };
+    document.getElementById("terrain-chip").onclick = (e) => {
+      e.stopPropagation();
+      this.audio.playSfx("ui_tap_tile");
+      const insp = document.getElementById("terrain-inspector");
+      if (!insp.classList.contains("hidden")) {
+        insp.classList.add("hidden");
+      } else if (this.lastInspectedTile) {
+        this.showTerrainInspector(this.lastInspectedTile[0], this.lastInspectedTile[1], true);
+      } else if (this.selectedUnit) {
+        this.showTerrainInspector(this.selectedUnit.gx, this.selectedUnit.gy, true);
+      }
+    };
     document.getElementById("btn-title-save").onclick = () => {
       this.audio.unlock();
       this.audio.playSfx("ui_tap_tile");
@@ -1311,6 +1373,10 @@ class EclipseMobileGame {
     document.getElementById("btn-close-system").onclick = () => {
       this.audio.playSfx("ui_cancel");
       this.closeModal("system-modal");
+    };
+    document.getElementById("btn-sys-guide").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
+      this.openModal("guide-modal");
     };
     document.getElementById("btn-sys-save").onclick = () => {
       this.audio.playSfx("ui_tap_tile");
@@ -1695,6 +1761,19 @@ class EclipseMobileGame {
     const lines = this.dialogueData.scenes[openingKey] || [];
     if (lines.length > 0) await this.playDialogue(lines);
 
+    // First-time player onboarding: show Tactical Codex once on Prologue
+    if (stageId === "ch00_border_skirmish") {
+      let seenGuide = false;
+      try { seenGuide = localStorage.getItem("eclipse_guide_seen_v1") === "1"; } catch {}
+      if (!seenGuide) {
+        try { localStorage.setItem("eclipse_guide_seen_v1", "1"); } catch {}
+        await new Promise((resolve) => {
+          this.guideResolve = resolve;
+          this.openModal("guide-modal");
+        });
+      }
+    }
+
     this.audio.playSfx("ui_phase_player");
     await this.showBanner(`${this.mapData.title}`, "#e8cc8c");
     this.mode = "IDLE";
@@ -1722,7 +1801,7 @@ class EclipseMobileGame {
   renderAllyRoster() {
     const readyCount = this.units.filter((u) => u.alive && u.team === "player" && !u.hasActed).length;
     const btn = document.getElementById("btn-next-ally");
-    if (btn) btn.textContent = readyCount > 0 ? `下一位(${readyCount}) ›` : "全員待機";
+    if (btn) btn.textContent = readyCount > 0 ? `›(${readyCount})` : "✓";
   }
 
   cycleNextAlly() {
@@ -1749,9 +1828,39 @@ class EclipseMobileGame {
   updateTerrainChip(gx, gy) {
     const tile = this.tileMap.get(keyOf(gx, gy));
     if (!tile) return;
+    this.lastInspectedTile = [gx, gy];
     const info = TERRAIN_INFO[tile.terrain] || TERRAIN_INFO.grass;
-    document.getElementById("terrain-name").textContent = `${info.name} 防+${info.def}`;
+    document.getElementById("terrain-name").textContent = info.name;
     document.getElementById("terrain-elev").textContent = `H${tile.elevation}`;
+    const icoUse = document.getElementById("terrain-ico-use");
+    if (icoUse) icoUse.setAttribute("href", `#${info.icon || "ico-grass"}`);
+  }
+
+  showTerrainInspector(gx, gy, forceOpen = false) {
+    const tile = this.tileMap.get(keyOf(gx, gy));
+    if (!tile) return;
+    const info = TERRAIN_INFO[tile.terrain] || TERRAIN_INFO.grass;
+    if (!forceOpen && !info.special) return;
+
+    document.getElementById("ti-ico-use")?.setAttribute("href", `#${info.icon || "ico-grass"}`);
+    document.getElementById("ti-name").textContent = info.name;
+    document.getElementById("ti-elev").textContent = `H${tile.elevation}`;
+    document.getElementById("ti-desc").textContent = info.desc || "";
+
+    const badges = [];
+    if (!info.passable) {
+      badges.push(`<span class="ti-pill warn">不可通行</span>`);
+    } else {
+      badges.push(`<span class="ti-pill"><svg class="ico ico-sm"><use href="#ico-boot"/></svg>消耗 ${info.move_cost}</span>`);
+    }
+    if (info.def > 0) badges.push(`<span class="ti-pill"><svg class="ico ico-sm"><use href="#ico-shield"/></svg>防 +${info.def}</span>`);
+    if (info.evade > 0) badges.push(`<span class="ti-pill">閃 +${info.evade}%</span>`);
+    if (info.light_boost) badges.push(`<span class="ti-pill light"><svg class="ico ico-sm"><use href="#ico-sun"/></svg>光 +${Math.round(info.light_boost * 100)}%</span>`);
+    if (info.dark_boost) badges.push(`<span class="ti-pill dark"><svg class="ico ico-sm"><use href="#ico-moon"/></svg>暗 +${Math.round(info.dark_boost * 100)}%</span>`);
+    if (info.regen) badges.push(`<span class="ti-pill heal"><svg class="ico ico-sm"><use href="#ico-heart"/></svg>回復 +${Math.round(info.regen * 100)}%</span>`);
+
+    document.getElementById("ti-badges").innerHTML = badges.join("");
+    document.getElementById("terrain-inspector").classList.remove("hidden");
   }
 
   raycastBoard(clientX, clientY) {
@@ -1868,6 +1977,11 @@ class EclipseMobileGame {
 
     const maxHp = this.getStat(unit, "hp");
     const maxMp = this.getStat(unit, "mp");
+    const elemMap = { light: "ico-sun", dark: "ico-moon", neutral: "ico-star" };
+    const elemUse = document.getElementById("unit-elem-use");
+    const elemSvg = document.getElementById("unit-elem-ico");
+    if (elemUse) elemUse.setAttribute("href", `#${elemMap[unit.element] || "ico-star"}`);
+    if (elemSvg) elemSvg.setAttribute("class", `ico elem-ico ${unit.element || "neutral"}`);
     document.getElementById("unit-portrait").src = `./assets/portraits/${unit.spriteKey}.png?v=hd2d3`;
     document.getElementById("unit-name").textContent = `${unit.name} Lv.${unit.level}`;
     document.getElementById("unit-class").textContent = unit.tier >= 2 ? `★${unit.classNameZh}` : unit.classNameZh;
@@ -1877,15 +1991,19 @@ class EclipseMobileGame {
     document.getElementById("mp-text").textContent = `${unit.mp}`;
 
     document.getElementById("unit-stats-grid").innerHTML =
-      `<span>攻:${this.getStat(unit, "atk")}</span><span>魔:${this.getStat(unit, "mag")}</span>` +
-      `<span>防:${this.getStat(unit, "def")}</span><span>抗:${this.getStat(unit, "res")}</span>` +
-      `<span>移:${this.getStat(unit, "move")}</span><span>跳:${this.getStat(unit, "jump")}</span>` +
-      `<span>暴:${this.getStat(unit, "crit")}%</span><span>射:${this.getStat(unit, "attack_range")}</span>`;
+      `<span class="stat-chip-ico"><svg><use href="#ico-swords"/></svg>${this.getStat(unit, "atk")}</span>` +
+      `<span class="stat-chip-ico"><svg><use href="#ico-wand"/></svg>${this.getStat(unit, "mag")}</span>` +
+      `<span class="stat-chip-ico"><svg><use href="#ico-shield"/></svg>${this.getStat(unit, "def")}</span>` +
+      `<span class="stat-chip-ico"><svg><use href="#ico-star"/></svg>${this.getStat(unit, "res")}</span>` +
+      `<span class="stat-chip-ico"><svg><use href="#ico-boot"/></svg>${this.getStat(unit, "move")}</span>` +
+      `<span class="stat-chip-ico"><svg><use href="#ico-move"/></svg>J${this.getStat(unit, "jump")}</span>` +
+      `<span class="stat-chip-ico"><svg><use href="#ico-crit"/></svg>${this.getStat(unit, "crit")}%</span>` +
+      `<span class="stat-chip-ico"><svg><use href="#ico-target"/></svg>${this.getStat(unit, "attack_range")}</span>`;
 
     const wName = this.equipment[unit.equipment.weapon]?.name || "無";
     const aName = this.equipment[unit.equipment.armor]?.name || "無";
     const accName = this.equipment[unit.equipment.accessory]?.name || "無";
-    document.getElementById("unit-equip-summary").textContent = `武:${wName}｜防:${aName}｜飾:${accName}`;
+    document.getElementById("unit-equip-summary").textContent = `${wName} · ${aName} · ${accName}`;
 
     const canAct = unit.team === "player" && !unit.hasActed && this.isPlayerPhase;
     cmdBox.classList.toggle("hidden", !canAct);
@@ -1906,14 +2024,33 @@ class EclipseMobileGame {
   rebuildSkillsUI(unit) {
     const skillList = document.getElementById("skill-list");
     skillList.innerHTML = "";
+    const elemMap = { light: "ico-sun", dark: "ico-moon", neutral: "ico-star" };
     for (const sid of unit.skills) {
       const s = this.skills[sid];
       if (!s) continue;
       const btn = document.createElement("button");
       btn.className = `skill-btn ${this.mode === "SKILL" && this.activeSkillId === sid ? "active" : ""}`;
       btn.disabled = unit.mp < s.mp_cost;
-      const aoe = s.aoe_radius > 0 ? "✦" : "";
-      btn.innerHTML = `<span>${aoe}${s.name}</span><span>MP ${s.mp_cost}</span>`;
+      const ico = elemMap[s.element] || "ico-skill";
+      const rangeStr = s.range_min === s.range_max ? `射 ${s.range_max}` : `射 ${s.range_min}-${s.range_max}`;
+      const aoeTag = s.aoe_radius > 0
+        ? `<span class="skill-tag tag-aoe">範圍十字</span>`
+        : `<span class="skill-tag">單體</span>`;
+      const typeTag = s.type === "heal"
+        ? `<span class="skill-tag tag-heal">治癒</span>`
+        : s.type === "buff"
+        ? `<span class="skill-tag tag-heal">強化</span>`
+        : `<span class="skill-tag">${s.damage_kind === "magic" ? "魔法" : "物理"} ${Math.round((s.power || 1) * 100)}%</span>`;
+      btn.innerHTML = `
+        <div class="skill-btn-top">
+          <span class="skill-btn-name"><svg class="ico elem-ico ${s.element || "neutral"}"><use href="#${ico}"/></svg>${s.name}</span>
+          <span class="skill-mp-pill"><svg class="bar-ico mp-ico"><use href="#ico-drop"/></svg>${s.mp_cost}</span>
+        </div>
+        <div class="skill-meta-row">
+          <span class="skill-tag">${rangeStr}</span>${aoeTag}${typeTag}
+        </div>
+        <div class="skill-desc">${s.description || ""}</div>
+      `;
       btn.onclick = () => {
         document.getElementById("skill-popover").classList.add("hidden");
         this.enterSkillMode(sid);
@@ -2320,20 +2457,24 @@ class EclipseMobileGame {
 
     if (this.mode === "MOVE") {
       if (this.reachableCache?.destSet.has(k)) {
+        document.getElementById("terrain-inspector").classList.add("hidden");
         await this.executeMove(this.selectedUnit, gx, gy);
         return;
       }
       if (clickedUnit && clickedUnit.team !== this.selectedUnit.team && this.isInBasicAttackRange(this.selectedUnit, clickedUnit)) {
+        document.getElementById("terrain-inspector").classList.add("hidden");
         await this.executeBasicAttack(this.selectedUnit, clickedUnit);
         return;
       }
     } else if (this.mode === "ATTACK") {
       if (this.targetTiles.has(k) && clickedUnit && clickedUnit.team !== this.selectedUnit.team) {
+        document.getElementById("terrain-inspector").classList.add("hidden");
         await this.executeBasicAttack(this.selectedUnit, clickedUnit);
         return;
       }
     } else if (this.mode === "SKILL") {
       if (this.targetTiles.has(k)) {
+        document.getElementById("terrain-inspector").classList.add("hidden");
         await this.executeSkill(this.selectedUnit, this.activeSkillId, gx, gy);
         return;
       }
@@ -2341,8 +2482,17 @@ class EclipseMobileGame {
 
     if (clickedUnit) {
       this.audio.playSfx("ui_tap_tile");
+      document.getElementById("terrain-inspector").classList.add("hidden");
       this.selectUnit(clickedUnit, clickedUnit.team === "player" && !clickedUnit.hasMoved);
     } else {
+      const tile = this.tileMap.get(k);
+      const info = tile ? TERRAIN_INFO[tile.terrain] : null;
+      if (info?.special) {
+        this.audio.playSfx("ui_tap_tile");
+        this.showTerrainInspector(gx, gy, true);
+      } else {
+        document.getElementById("terrain-inspector").classList.add("hidden");
+      }
       this.selectUnit(null);
     }
   }
@@ -2352,7 +2502,7 @@ class EclipseMobileGame {
     for (const [nx, ny] of path) {
       const targetPos = this.tileMap.get(keyOf(nx, ny)).worldPos;
       this.setUnitFacing(unit, targetPos.x - unit.group.position.x, targetPos.z - unit.group.position.z);
-      unit.spriteTex.offset.x = 0.25;
+      unit.setFrame(1);
       this.audio.playSfx("combat_step");
 
       const start = unit.group.position.clone();
@@ -2371,7 +2521,7 @@ class EclipseMobileGame {
       unit.gx = nx;
       unit.gy = ny;
     }
-    unit.spriteTex.offset.x = 0;
+    unit.setFrame(0);
     unit.busyAnim = false;
   }
 
@@ -2405,7 +2555,7 @@ class EclipseMobileGame {
   async playAttackAnim(unit, targetPos) {
     unit.busyAnim = true;
     this.setUnitFacing(unit, targetPos.x - unit.group.position.x, targetPos.z - unit.group.position.z);
-    unit.spriteTex.offset.x = 0.5;
+    unit.setFrame(2);
 
     const orig = unit.group.position.clone();
     const dir = targetPos.clone().sub(orig);
@@ -2424,8 +2574,21 @@ class EclipseMobileGame {
       };
       requestAnimationFrame(step);
     });
-    unit.spriteTex.offset.x = 0;
+    unit.setFrame(0);
     unit.busyAnim = false;
+  }
+
+  getAttackAngle(attacker, defender) {
+    if (!attacker || !defender || !defender.facingDir) return "front";
+    const dx = defender.group.position.x - attacker.group.position.x;
+    const dz = defender.group.position.z - attacker.group.position.z;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.001) return "front";
+    // Attack vector points from attacker -> defender. If it aligns with defender's facingDir, attacker is BEHIND defender!
+    const backDot = (dx / len) * defender.facingDir.x + (dz / len) * defender.facingDir.z;
+    if (backDot > 0.45) return "backstab";
+    if (backDot > -0.45) return "flank";
+    return "front";
   }
 
   calcDamage(attacker, defender, skill, deterministic = false) {
@@ -2456,10 +2619,15 @@ class EclipseMobileGame {
     if (elem === "light" && atkInfo.light_boost) elemMult += atkInfo.light_boost;
     if (elem === "dark" && atkInfo.dark_boost) elemMult += atkInfo.dark_boost;
 
-    const critChance = Math.min(75, Math.max(5, this.getStat(attacker, "crit")));
+    // Backstab (+30% dmg, +20% crit) & Flank (+15% dmg, +10% crit)
+    const attackAngle = this.getAttackAngle(attacker, defender);
+    const angleMult = attackAngle === "backstab" ? 1.30 : attackAngle === "flank" ? 1.15 : 1.0;
+    const angleCritBonus = attackAngle === "backstab" ? 20 : attackAngle === "flank" ? 10 : 0;
+
+    const critChance = Math.min(85, Math.max(5, this.getStat(attacker, "crit") + angleCritBonus));
     const isCrit = deterministic ? false : (Math.random() * 100 <= critChance);
-    const amount = Math.max(4, Math.round(raw * elevMult * elemMult * (isCrit ? 1.5 : 1.0)));
-    return { amount, isCrit, elevDiff, elemAdv, critChance };
+    const amount = Math.max(4, Math.round(raw * elevMult * elemMult * angleMult * (isCrit ? 1.5 : 1.0)));
+    return { amount, isCrit, elevDiff, elemAdv, critChance, attackAngle };
   }
 
   async playVFX(vfxType, worldPos) {
@@ -2547,11 +2715,11 @@ class EclipseMobileGame {
     unit.hp = Math.max(0, unit.hp - amount);
     this.redrawHpBar(unit);
     unit.busyAnim = true;
-    unit.spriteTex.offset.x = 0.75;
+    unit.setFrame(3);
     unit.spriteMat.color.setHex(0xff5555);
     await sleep(230);
     unit.spriteMat.color.setHex(unit.hasActed ? 0x8c8ca6 : 0xffffff);
-    unit.spriteTex.offset.x = 0;
+    unit.setFrame(0);
     unit.busyAnim = false;
 
     if (unit.hp <= 0 && unit.alive) {
@@ -2576,11 +2744,22 @@ class EclipseMobileGame {
     this.mode = "BUSY";
     this.clearHighlights();
     const skill = this.makeBasicSkill(attacker);
-    this.setUnitFacing(attacker, defender.group.position.x - attacker.group.position.x, defender.group.position.z - attacker.group.position.z);
+    // Evaluate backstab/flank BEFORE defender turns to face attacker
+    const res = this.calcDamage(attacker, defender, skill);
+    const dx = defender.group.position.x - attacker.group.position.x;
+    const dz = defender.group.position.z - attacker.group.position.z;
+    this.setUnitFacing(attacker, dx, dz);
+    if (res.attackAngle !== "backstab") {
+      // Face-to-face clash!
+      this.setUnitFacing(defender, -dx, -dz);
+    }
     this.audio.playSfx(skill.vfx === "arrow_shot" ? "shadow_slash" : skill.vfx);
     await this.vfx.playChoreographedSkill(attacker, defender.group.position, skill, false);
-    const res = this.calcDamage(attacker, defender, skill);
-    this.spawnFloatingText(defender.group.position, `-${res.amount}${res.isCrit ? " 暴擊!" : ""}`, res.isCrit ? "#ffe159" : "#ff636e");
+    // On backstab impact, defender whips around to face their ambusher!
+    this.setUnitFacing(defender, -dx, -dz);
+    const anglePrefix = res.attackAngle === "backstab" ? "背襲! " : res.attackAngle === "flank" ? "側襲! " : "";
+    const tagColor = res.attackAngle === "backstab" ? "#ffb84d" : res.isCrit ? "#ffe159" : "#ff636e";
+    this.spawnFloatingText(defender.group.position, `${anglePrefix}-${res.amount}${res.isCrit ? " 暴擊!" : ""}`, tagColor);
     const wasAlive = defender.alive;
     await this.applyDamage(defender, res.amount, res.isCrit, attacker);
     if (wasAlive && defender.alive && attacker.team === "player") {
@@ -2601,10 +2780,26 @@ class EclipseMobileGame {
 
     const centerPos = this.tileMap.get(keyOf(cx, cy)).worldPos;
     this.setUnitFacing(caster, centerPos.x - caster.group.position.x, centerPos.z - caster.group.position.z);
+
+    // Pre-calculate damage results so backstab/flank uses pre-impact facing, and face-to-face non-backstab targets turn toward caster
+    const aoeCoords = this.getTilesInRange(cx, cy, 0, skill.aoe_radius || 0);
+    const preCalcs = new Map();
+    if (skill.type === "damage") {
+      for (const [tx, ty] of aoeCoords) {
+        const t = this.getUnitAt(tx, ty);
+        if (t && t.team !== caster.team) {
+          const res = this.calcDamage(caster, t, skill);
+          preCalcs.set(t, res);
+          if (res.attackAngle !== "backstab") {
+            this.setUnitFacing(t, caster.group.position.x - t.group.position.x, caster.group.position.z - t.group.position.z);
+          }
+        }
+      }
+    }
+
     this.audio.playSfx(skill.vfx);
     await this.vfx.playChoreographedSkill(caster, centerPos, skill, true);
 
-    const aoeCoords = this.getTilesInRange(cx, cy, 0, skill.aoe_radius || 0);
     let hitSupportOrDamage = false;
     let scoredKill = false;
     for (const [tx, ty] of aoeCoords) {
@@ -2621,8 +2816,12 @@ class EclipseMobileGame {
         this.spawnFloatingText(target.group.position, `+${skill.buff_amount} ${skill.buff_stat.toUpperCase()}`, "#7dd3fc");
         hitSupportOrDamage = true;
       } else if (skill.type === "damage" && target.team !== caster.team) {
-        const res = this.calcDamage(caster, target, skill);
-        this.spawnFloatingText(target.group.position, `-${res.amount}${res.isCrit ? " 暴擊!" : ""}`, res.isCrit ? "#ffe159" : "#ff636e");
+        const res = preCalcs.get(target) || this.calcDamage(caster, target, skill);
+        // Ensure target faces caster after impact
+        this.setUnitFacing(target, caster.group.position.x - target.group.position.x, caster.group.position.z - target.group.position.z);
+        const anglePrefix = res.attackAngle === "backstab" ? "背襲! " : res.attackAngle === "flank" ? "側襲! " : "";
+        const tagColor = res.attackAngle === "backstab" ? "#ffb84d" : res.isCrit ? "#ffe159" : "#ff636e";
+        this.spawnFloatingText(target.group.position, `${anglePrefix}-${res.amount}${res.isCrit ? " 暴擊!" : ""}`, tagColor);
         if (skill.lifesteal) {
           const drain = Math.round(res.amount * skill.lifesteal);
           caster.hp = Math.min(this.getStat(caster, "hp"), caster.hp + drain);
@@ -2794,12 +2993,25 @@ class EclipseMobileGame {
     const accent = document.getElementById("dialogue-accent");
     accent.style.background = line.alignment === "light" ? "#f5cc58" : line.alignment === "dark" ? "#c25cff" : "#66d1ff";
 
+    const stageEl = document.getElementById("dialogue-stage");
+    const bustWrap = document.getElementById("dialogue-bust-wrap");
     const pImg = document.getElementById("dialogue-portrait");
     if (line.portrait) {
       pImg.src = `./assets/portraits/${line.portrait}.png?v=hd2d3`;
-      pImg.classList.remove("hidden");
+      pImg.classList.add("pixel-bust");
+      stageEl.className = `dialogue-stage ${line.alignment === "dark" ? "align-right" : "align-left"}`;
     } else {
-      pImg.classList.add("hidden");
+      // Narrator (旁白) always gets the Astral Chronicler half-body bust!
+      pImg.src = "./assets/portraits/narrator_chronicle.jpg";
+      pImg.classList.remove("pixel-bust");
+      stageEl.className = "dialogue-stage align-center";
+    }
+    pImg.classList.remove("hidden");
+    // Re-trigger crisp entrance motion when switching speakers
+    if (bustWrap) {
+      bustWrap.style.animation = "none";
+      void bustWrap.offsetWidth;
+      bustWrap.style.animation = "";
     }
 
     this.currentFullLine = line.text || "";
@@ -2915,7 +3127,7 @@ class EclipseMobileGame {
       if (u.animTimer >= 0.42) {
         u.animTimer = 0;
         u.animFrame = u.animFrame === 0 ? 1 : 0;
-        u.spriteTex.offset.x = u.animFrame * 0.25;
+        u.setFrame(u.animFrame);
       }
     }
     for (const wm of this.waterMeshes) {
