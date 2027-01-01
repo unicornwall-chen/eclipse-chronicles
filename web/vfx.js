@@ -193,21 +193,30 @@ export class EclipseVFXEngine {
     const dist = orig.distanceTo(targetPos);
 
     // Phase A: Caster windup / dash / blink / cast
-    if (skill.id === "shadow_step") {
-      // Shadow Blink teleport animation!
-      this._spawnPixelSparks(orig, 12, 0xc24eff, { speed: 1.8, rise: 1.4, duration: 300 });
+    if (skill.id === "shadow_step" || skill.id === "phantom_barrage") {
+      // Shadow Blink teleport animation (double strike for Tier-2 phantom_barrage!)
+      const strikes = skill.id === "phantom_barrage" ? 2 : 1;
+      this._spawnPixelSparks(orig, 14, 0xc24eff, { speed: 1.9, rise: 1.5, duration: 300 });
       this._spawnAfterimage(caster, orig, 0x9b30ff);
       const dir = targetPos.clone().sub(orig);
       dir.y = 0;
       if (dir.lengthSq() > 0.01) dir.normalize();
-      const strikePos = targetPos.clone().addScaledVector(dir, -0.58);
-      caster.group.position.copy(strikePos);
-      caster.spriteTex.offset.x = 0.5;
-      await this._playShadowCrossSlash(targetPos);
-      await this._wait(90);
-      this._spawnAfterimage(caster, strikePos, 0xb84dff);
+      for (let s = 0; s < strikes; s++) {
+        const side = s === 0 ? -0.58 : 0.58;
+        const strikePos = targetPos.clone().addScaledVector(dir, side);
+        caster.group.position.copy(strikePos);
+        caster.spriteTex.offset.x = 0.5;
+        await this._playShadowCrossSlash(targetPos);
+        this._spawnAfterimage(caster, strikePos, 0xd86bff);
+        if (s < strikes - 1) await this._wait(70);
+      }
+      await this._wait(80);
       caster.group.position.copy(orig);
-    } else if (vfxType === "holy_slash" || vfxType === "shadow_slash" && dist <= 1.65) {
+    } else if (skill.id === "shadow_arrow" || skill.vfx === "arrow_shot") {
+      // Bow draw + luminous arrow projectile!
+      caster.spriteTex.offset.x = 0.5;
+      await this._playArrowProjectile(orig, targetPos, element === "light" ? 0xffe470 : 0xc95cff);
+    } else if (vfxType === "holy_slash" || (vfxType === "shadow_slash" && dist <= 1.65)) {
       // Melee Dash + Afterimages + Slash
       const dir = targetPos.clone().sub(orig);
       dir.y = 0;
@@ -230,10 +239,6 @@ export class EclipseVFXEngine {
       await this._tween(160, (p) => {
         caster.group.position.lerpVectors(dashPos, orig, p);
       });
-    } else if (skill.id === "shadow_arrow") {
-      // Bow draw + luminous arrow projectile!
-      caster.spriteTex.offset.x = 0.5;
-      await this._playArrowProjectile(orig, targetPos, element === "light" ? 0xffe470 : 0xc95cff);
     } else {
       // Magic / AoE Cast: spin circle under caster + levitate + unleash spell!
       const castTex = element === "light" ? this.textures.circleLight : element === "dark" ? this.textures.circleDark : this.textures.circleStar;
@@ -257,6 +262,24 @@ export class EclipseVFXEngine {
     caster.group.position.copy(orig);
     caster.spriteTex.offset.x = 0;
     caster.busyAnim = false;
+  }
+
+  async playLevelUpAura(pos, isPromotion = false) {
+    this._spawnMagicCircle(pos, isPromotion ? this.textures.circleStar : this.textures.circleLight, isPromotion ? 1.55 : 1.15, 760);
+    this._spawnFlashLight(pos, isPromotion ? 0xfff099 : 0xffe46b, isPromotion ? 6.2 : 4.2, 620);
+    this._spawnPixelSparks(pos, isPromotion ? 34 : 20, isPromotion ? 0xfff2a6 : 0xffe066, {
+      speed: isPromotion ? 2.5 : 1.6,
+      rise: isPromotion ? 3.8 : 2.9,
+      gravity: -0.3,
+      duration: 720,
+      size: isPromotion ? 0.28 : 0.22
+    });
+    if (isPromotion) {
+      this.onShake(0.24);
+      await this._playRadiantPillar(pos);
+    } else {
+      await this._playHealAura(pos);
+    }
   }
 
   async _playHolySlash(pos) {

@@ -21,6 +21,15 @@ const PARTY_INVENTORY = [
   "wing_boots", "sun_crest", "eclipse_ring", "silver_plate", "shadow_cloak", "star_robe"
 ];
 
+const PARTY_ROSTER_DEFAULTS = [
+  { unit_id: "hero_raien", name: "萊恩", class_id: "paladin", level: 1, exp: 0, equipment: { weapon: "dawn_blade", armor: "silver_plate", accessory: "sun_crest" } },
+  { unit_id: "priestess_seraphina", name: "瑟拉菲娜", class_id: "priestess", level: 1, exp: 0, equipment: { weapon: "radiant_staff", armor: "star_robe", accessory: "sun_crest" } },
+  { unit_id: "assassin_nox", name: "諾克斯", class_id: "shadow_blade", level: 2, exp: 0, equipment: { weapon: "night_daggers", armor: "shadow_cloak", accessory: "wing_boots" } },
+  { unit_id: "mage_eris", name: "艾莉絲", class_id: "arcane_mage", level: 2, exp: 0, equipment: { weapon: "astral_codex", armor: "star_robe", accessory: "eclipse_ring" } },
+  { unit_id: "lancer_gareth", name: "加雷斯", class_id: "dragon_lancer", level: 3, exp: 0, equipment: { weapon: "dawn_blade", armor: "silver_plate", accessory: "wing_boots" } },
+  { unit_id: "ranger_lyra", name: "莉亞", class_id: "holy_ranger", level: 3, exp: 0, equipment: { weapon: "night_daggers", armor: "shadow_cloak", accessory: "sun_crest" } }
+];
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const keyOf = (x, y) => `${x},${y}`;
 
@@ -36,6 +45,22 @@ class EclipseMobileGame {
     this.dialogueData = null;
     this.mapData = null;
     this.currentStageId = "ch00_border_skirmish";
+
+    // Persistent Party Growth, Promotions & Camp Prep state across stages
+    this.partyProgress = new Map();
+    for (const def of PARTY_ROSTER_DEFAULTS) {
+      this.partyProgress.set(def.unit_id, {
+        unit_id: def.unit_id,
+        name: def.name,
+        class_id: def.class_id,
+        level: def.level,
+        exp: def.exp,
+        equipment: { ...def.equipment }
+      });
+    }
+    this.promotionSeals = 2;
+    this.triggeredEvents = new Set();
+    this.equipContext = null; // { unit, progressEntry, fromCamp }
 
     this.scene = null;
     this.camera = null;
@@ -83,7 +108,7 @@ class EclipseMobileGame {
     this.activeSkillId = "";
     this.reachableCache = null;
     this.targetTiles = new Set();
-    this.pendingAction = null; // { type: "MOVE"|"ATTACK"|"SKILL", gx, gy, targetUnit?, skillId? }
+    this.pendingAction = null;
 
     this.turnNumber = 1;
     this.isPlayerPhase = true;
@@ -549,7 +574,34 @@ class EclipseMobileGame {
 
   spawnUnits() {
     for (const uCfg of this.mapData.units) {
-      const cls = this.classes[uCfg.class_id];
+      let classId = uCfg.class_id;
+      let level = uCfg.level || 1;
+      let exp = 0;
+      let equipment = { ...(uCfg.equipment || {}) };
+
+      if (uCfg.team === "player") {
+        const saved = this.partyProgress.get(uCfg.unit_id);
+        if (saved) {
+          classId = saved.class_id || classId;
+          level = Math.max(level, saved.level || 1);
+          exp = saved.exp || 0;
+          equipment = { ...equipment, ...(saved.equipment || {}) };
+          saved.level = level;
+          saved.class_id = classId;
+          saved.equipment = { ...equipment };
+        } else {
+          this.partyProgress.set(uCfg.unit_id, {
+            unit_id: uCfg.unit_id,
+            name: uCfg.name,
+            class_id: classId,
+            level,
+            exp,
+            equipment: { ...equipment }
+          });
+        }
+      }
+
+      const cls = this.classes[classId];
       const tile = this.tileMap.get(keyOf(uCfg.x, uCfg.y));
       const group = new THREE.Group();
       group.position.copy(tile.worldPos);
@@ -572,7 +624,7 @@ class EclipseMobileGame {
       hitbox.position.set(0, 0.74, 0);
       group.add(hitbox);
 
-      const ringColor = uCfg.team === "player" ? 0x45b8ff : (uCfg.is_boss ? 0xff2f6d : 0xd045c4);
+      const ringColor = uCfg.team === "player" ? (cls.tier >= 2 ? 0xffe46b : 0x45b8ff) : (uCfg.is_boss ? 0xff2f6d : 0xd045c4);
       const ring = new THREE.Mesh(
         new THREE.CylinderGeometry(0.37, 0.37, 0.03, 18),
         new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.78 })
@@ -607,12 +659,16 @@ class EclipseMobileGame {
 
       const unit = {
         ...uCfg,
+        class_id: classId,
+        level,
+        exp,
+        tier: cls.tier || 1,
         classNameZh: cls.name,
         element: cls.element,
         spriteKey: cls.sprite,
         baseStats: { ...cls.base_stats, move: cls.move, jump: cls.jump, attack_range: cls.attack_range },
         skills: [...cls.skills],
-        equipment: { ...uCfg.equipment },
+        equipment,
         tempBuffs: {},
         gx: uCfg.x,
         gy: uCfg.y,
@@ -625,7 +681,7 @@ class EclipseMobileGame {
         animTimer: Math.random() * 0.4,
         animFrame: 0,
         busyAnim: false,
-        group, sprite, spriteTex, spriteMat, facingGroup, hpCanvas, hpTex, hitbox
+        group, sprite, spriteTex, spriteMat, ring, facingGroup, hpCanvas, hpTex, hitbox
       };
       hitbox.userData = { unit };
 
@@ -690,6 +746,32 @@ class EclipseMobileGame {
       this.audio.playSfx("ui_confirm");
       this.startStage(e.target.value);
     };
+    document.getElementById("btn-camp").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("skill-popover").classList.add("hidden");
+      this.openCampModal();
+    };
+    document.getElementById("btn-title-camp").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      this.openCampModal();
+    };
+    document.getElementById("btn-banner-camp").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      this.openCampModal();
+    };
+    document.getElementById("btn-close-camp").onclick = () => {
+      this.audio.playSfx("ui_cancel");
+      document.getElementById("camp-modal").classList.add("hidden");
+    };
+    document.getElementById("btn-camp-story").onclick = async () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_confirm");
+      const lines = this.dialogueData?.scenes?.ch01_camp_intermission || [];
+      if (lines.length > 0) await this.playDialogue(lines);
+    };
     document.getElementById("btn-mute").onclick = () => {
       this.audio.unlock();
       const muted = this.audio.toggleMute();
@@ -716,7 +798,17 @@ class EclipseMobileGame {
     document.getElementById("btn-open-unit-detail").onclick = () => {
       if (!this.selectedUnit) return;
       this.audio.playSfx("ui_tap_tile");
-      document.getElementById("stats-modal-title").textContent = `${this.selectedUnit.name} Lv.${this.selectedUnit.level} · ${this.selectedUnit.classNameZh}`;
+      const u = this.selectedUnit;
+      const tierStr = u.tier >= 2 ? "★二轉" : "一轉";
+      document.getElementById("stats-modal-title").textContent = `${u.name} Lv.${u.level} · ${u.classNameZh} (${tierStr})`;
+      const expRow = document.getElementById("unit-exp-row");
+      if (u.team === "player") {
+        const expVal = u.exp || 0;
+        expRow.classList.remove("hidden");
+        expRow.innerHTML = `<span class="exp-lbl">EXP</span><div class="exp-track"><div class="exp-fill" style="width:${expVal}%"></div></div><span class="exp-val">${expVal} / 100</span>`;
+      } else {
+        expRow.classList.add("hidden");
+      }
       document.getElementById("stats-modal").classList.remove("hidden");
     };
     document.getElementById("btn-close-stats").onclick = () => {
@@ -751,7 +843,7 @@ class EclipseMobileGame {
     document.getElementById("btn-equip").onclick = () => {
       this.audio.playSfx("ui_tap_tile");
       document.getElementById("skill-popover").classList.add("hidden");
-      this.openEquipModal();
+      this.openEquipModal(this.selectedUnit, false);
     };
     document.getElementById("btn-wait").onclick = () => {
       this.audio.playSfx("ui_confirm");
@@ -882,7 +974,9 @@ class EclipseMobileGame {
     this.battleEnded = false;
     this.turnNumber = 1;
     this.isPlayerPhase = true;
+    this.triggeredEvents.clear();
     document.getElementById("title-screen").classList.add("hidden");
+    document.getElementById("camp-modal").classList.add("hidden");
     document.getElementById("phase-banner").classList.add("hidden");
     document.getElementById("top-bar").classList.remove("hidden");
     document.getElementById("cam-controls").classList.remove("hidden");
@@ -920,6 +1014,8 @@ class EclipseMobileGame {
     pb.textContent = this.isPlayerPhase ? "我方" : "敵方";
     pb.className = `badge ${this.isPlayerPhase ? "badge-player" : "badge-enemy"}`;
     document.getElementById("btn-end-turn").disabled = !this.isPlayerPhase;
+    const campBtn = document.getElementById("btn-camp");
+    if (campBtn) campBtn.classList.toggle("has-seals", this.promotionSeals > 0);
   }
 
   renderAllyRoster() {
@@ -1072,8 +1168,8 @@ class EclipseMobileGame {
     const maxHp = this.getStat(unit, "hp");
     const maxMp = this.getStat(unit, "mp");
     document.getElementById("unit-portrait").src = `./assets/portraits/${unit.spriteKey}.png?v=hd2d3`;
-    document.getElementById("unit-name").textContent = unit.name;
-    document.getElementById("unit-class").textContent = unit.classNameZh;
+    document.getElementById("unit-name").textContent = `${unit.name} Lv.${unit.level}`;
+    document.getElementById("unit-class").textContent = unit.tier >= 2 ? `★${unit.classNameZh}` : unit.classNameZh;
     document.getElementById("hp-bar-fill").style.width = `${Math.round((unit.hp / maxHp) * 100)}%`;
     document.getElementById("hp-text").textContent = `${unit.hp}`;
     document.getElementById("mp-bar-fill").style.width = `${Math.round((unit.mp / maxMp) * 100)}%`;
@@ -1287,8 +1383,182 @@ class EclipseMobileGame {
     this.setModeHint(`【${s.name}】點高亮格預覽目標，再按「確認施放」`);
   }
 
-  openEquipModal() {
-    if (!this.selectedUnit || this.selectedUnit.team !== "player") return;
+  saveUnitProgress(unit) {
+    if (!unit || unit.team !== "player") return;
+    this.partyProgress.set(unit.unit_id, {
+      unit_id: unit.unit_id,
+      name: unit.name,
+      class_id: unit.class_id,
+      level: unit.level,
+      exp: unit.exp || 0,
+      equipment: { ...unit.equipment }
+    });
+  }
+
+  async gainExp(unit, amount) {
+    if (!unit || unit.team !== "player" || !unit.alive || amount <= 0) return;
+    unit.exp = (unit.exp || 0) + amount;
+    this.spawnFloatingText(unit.group.position, `+${amount} EXP`, "#ffe484");
+    let leveledUp = false;
+    while (unit.exp >= 100) {
+      unit.exp -= 100;
+      unit.level += 1;
+      leveledUp = true;
+    }
+    if (leveledUp) {
+      unit.hp = this.getStat(unit, "hp");
+      unit.mp = this.getStat(unit, "mp");
+      this.redrawHpBar(unit);
+      this.audio.playSfx("ui_phase_player");
+      this.spawnFloatingText(unit.group.position, `★ LEVEL UP! Lv.${unit.level}`, "#fff08a");
+      if (this.vfx) await this.vfx.playLevelUpAura(unit.group.position, false);
+    }
+    this.saveUnitProgress(unit);
+    if (this.selectedUnit === unit) {
+      document.getElementById("unit-name").textContent = `${unit.name} Lv.${unit.level}`;
+    }
+  }
+
+  async promoteUnitById(unitId) {
+    const entry = this.partyProgress.get(unitId);
+    if (!entry || this.promotionSeals <= 0) return;
+    const curCls = this.classes[entry.class_id];
+    if (!curCls?.promotes_to) return;
+    const nextCls = this.classes[curCls.promotes_to];
+    if (!nextCls) return;
+
+    this.promotionSeals -= 1;
+    entry.class_id = nextCls.id;
+
+    // Sync immediately to active unit on the battlefield if present
+    const liveUnit = this.units.find((u) => u.unit_id === unitId && u.team === "player");
+    if (liveUnit) {
+      liveUnit.class_id = nextCls.id;
+      liveUnit.tier = nextCls.tier || 2;
+      liveUnit.classNameZh = nextCls.name;
+      liveUnit.element = nextCls.element;
+      liveUnit.baseStats = { ...nextCls.base_stats, move: nextCls.move, jump: nextCls.jump, attack_range: nextCls.attack_range };
+      liveUnit.skills = [...nextCls.skills];
+      liveUnit.hp = this.getStat(liveUnit, "hp");
+      liveUnit.mp = this.getStat(liveUnit, "mp");
+      if (liveUnit.ring?.material) {
+        liveUnit.ring.material.color.setHex(0xffe46b);
+      }
+      this.redrawHpBar(liveUnit);
+      this.saveUnitProgress(liveUnit);
+
+      this.audio.playSfx("ui_phase_player");
+      if (this.mode !== "TITLE" && liveUnit.alive) {
+        this.spawnFloatingText(liveUnit.group.position, `★ 二轉：${nextCls.name}!`, "#ffe87a");
+        if (this.vfx) this.vfx.playLevelUpAura(liveUnit.group.position, true);
+      }
+      if (this.selectedUnit === liveUnit) {
+        this.selectUnit(liveUnit, false);
+      }
+    } else {
+      this.audio.playSfx("ui_phase_player");
+    }
+
+    this.updateHeader();
+    this.renderCampModal();
+  }
+
+  openCampModal() {
+    this.renderCampModal();
+    document.getElementById("camp-modal").classList.remove("hidden");
+  }
+
+  renderCampModal() {
+    document.getElementById("camp-seals-badge").textContent = `轉職聖印 ×${this.promotionSeals}`;
+    const rosterEl = document.getElementById("camp-roster");
+    rosterEl.innerHTML = "";
+
+    const activePlayerUnits = this.units.filter((u) => u.team === "player");
+    const listEntries = (this.mode !== "TITLE" && activePlayerUnits.length > 0)
+      ? activePlayerUnits.map((u) => ({ unit: u, progress: this.partyProgress.get(u.unit_id) || u }))
+      : Array.from(this.partyProgress.values()).map((p) => ({
+          unit: this.units.find((u) => u.unit_id === p.unit_id && u.team === "player") || null,
+          progress: p
+        }));
+
+    for (const { unit, progress } of listEntries) {
+      const cls = this.classes[progress.class_id];
+      if (!cls) continue;
+      const isTier2 = (cls.tier || 1) >= 2;
+      const nextCls = cls.promotes_to ? this.classes[cls.promotes_to] : null;
+      const eq = unit ? unit.equipment : progress.equipment;
+      const lvl = unit ? unit.level : progress.level;
+      const exp = unit ? (unit.exp || 0) : (progress.exp || 0);
+
+      // Compute preview stats cleanly
+      const calcPreview = (stat) => {
+        let v = (cls.base_stats[stat] !== undefined ? cls.base_stats[stat] : cls[stat]) || 0;
+        if (["hp", "mp", "atk", "mag", "def", "res"].includes(stat)) {
+          v += Math.round(v * 0.06 * (lvl - 1));
+        }
+        for (const slot of ["weapon", "armor", "accessory"]) {
+          const eid = eq?.[slot];
+          if (eid && this.equipment[eid]?.bonuses?.[stat]) v += this.equipment[eid].bonuses[stat];
+        }
+        return v;
+      };
+
+      const wName = this.equipment[eq?.weapon]?.name || "無";
+      const aName = this.equipment[eq?.armor]?.name || "無";
+      const accName = this.equipment[eq?.accessory]?.name || "無";
+
+      const card = document.createElement("div");
+      card.className = `camp-unit-card ${isTier2 ? "tier2" : ""}`;
+      card.innerHTML = `
+        <div class="camp-card-top">
+          <img class="camp-portrait" src="./assets/portraits/${cls.sprite}.png?v=hd2d3" alt="${progress.name}" />
+          <div class="camp-unit-meta">
+            <div class="camp-name-line">
+              <span class="camp-unit-name">${progress.name} Lv.${lvl}</span>
+              <span class="tier-pill ${isTier2 ? "t2" : "t1"}">${isTier2 ? "★二轉" : "一轉"}</span>
+            </div>
+            <div class="camp-class-name">${cls.name}${nextCls ? ` → ${nextCls.name}` : "（已達最高階）"}</div>
+            <div class="exp-row">
+              <span class="exp-lbl">EXP</span>
+              <div class="exp-track"><div class="exp-fill" style="width:${exp}%"></div></div>
+              <span class="exp-val">${exp}/100</span>
+            </div>
+          </div>
+        </div>
+        <div class="camp-stats-line">
+          HP ${calcPreview("hp")}｜攻 ${calcPreview("atk")}｜魔 ${calcPreview("mag")}｜防 ${calcPreview("def")}｜移 ${calcPreview("move")}｜射 ${calcPreview("attack_range")}<br/>
+          裝：${wName} / ${aName} / ${accName}
+        </div>
+        <div class="camp-card-actions">
+          <button class="btn-camp-eq">🛡 更換裝備</button>
+          <button class="btn-camp-promote ${isTier2 ? "promoted" : ""}" ${(!nextCls || this.promotionSeals <= 0) ? "disabled" : ""}>
+            ${isTier2 ? "★ 已二轉覺醒" : (this.promotionSeals > 0 ? `✨ 轉職 → ${nextCls.name}` : "需要轉職聖印")}
+          </button>
+        </div>
+      `;
+
+      card.querySelector(".btn-camp-eq").onclick = () => {
+        this.audio.playSfx("ui_tap_tile");
+        this.openEquipModal(unit || progress, true);
+      };
+      const promoBtn = card.querySelector(".btn-camp-promote");
+      if (nextCls && this.promotionSeals > 0) {
+        promoBtn.onclick = () => this.promoteUnitById(progress.unit_id);
+      }
+
+      rosterEl.appendChild(card);
+    }
+  }
+
+  openEquipModal(target = null, fromCamp = false) {
+    const unit = target?.group ? target : (fromCamp ? this.units.find((u) => u.unit_id === target?.unit_id && u.team === "player") : this.selectedUnit);
+    const progressEntry = this.partyProgress.get(target?.unit_id || unit?.unit_id);
+    if (!unit && !progressEntry) return;
+    if (unit && unit.team !== "player") return;
+
+    const displayName = unit ? unit.name : progressEntry.name;
+    document.getElementById("equip-modal-title").textContent = `⚔ ${displayName} — 點擊即時替換裝備`;
+
     const list = document.getElementById("equip-list");
     list.innerHTML = "";
     const slotZh = { weapon: "武器", armor: "防具", accessory: "飾品" };
@@ -1301,13 +1571,20 @@ class EclipseMobileGame {
       btn.innerHTML = `<div class="equip-item-title">[${slotZh[eq.slot]}] ${eq.name} （${bonusStr}）</div><div class="equip-item-desc">${eq.description}</div>`;
       btn.onclick = () => {
         this.audio.playSfx("ui_equip_swap");
-        const ratio = this.selectedUnit.hp / this.getStat(this.selectedUnit, "hp");
-        this.selectedUnit.equipment[eq.slot] = eqId;
-        this.selectedUnit.hp = Math.max(1, Math.min(this.getStat(this.selectedUnit, "hp"), Math.round(ratio * this.getStat(this.selectedUnit, "hp"))));
-        this.selectedUnit.mp = Math.min(this.selectedUnit.mp, this.getStat(this.selectedUnit, "mp"));
-        this.redrawHpBar(this.selectedUnit);
+        if (progressEntry) progressEntry.equipment[eq.slot] = eqId;
+        if (unit) {
+          const ratio = unit.hp / this.getStat(unit, "hp");
+          unit.equipment[eq.slot] = eqId;
+          unit.hp = Math.max(1, Math.min(this.getStat(unit, "hp"), Math.round(ratio * this.getStat(unit, "hp"))));
+          unit.mp = Math.min(unit.mp, this.getStat(unit, "mp"));
+          this.redrawHpBar(unit);
+          this.saveUnitProgress(unit);
+          if (!fromCamp && this.selectedUnit === unit) {
+            this.selectUnit(unit, !unit.hasMoved);
+          }
+        }
         document.getElementById("equip-modal").classList.add("hidden");
-        this.selectUnit(this.selectedUnit, !this.selectedUnit.hasMoved);
+        if (fromCamp) this.renderCampModal();
       };
       list.appendChild(btn);
     }
@@ -1414,11 +1691,13 @@ class EclipseMobileGame {
   }
 
   makeBasicSkill(attacker) {
+    const isMagic = ["priestess", "solar_oracle", "arcane_mage", "astral_archmage", "dark_mage"].includes(attacker.class_id);
+    const isBow = ["holy_ranger", "gale_sniper", "dark_archer"].includes(attacker.class_id);
     return {
-      damage_kind: ["priestess", "arcane_mage", "dark_mage"].includes(attacker.class_id) ? "magic" : "physical",
+      damage_kind: isMagic ? "magic" : "physical",
       element: attacker.element,
       power: 1.0,
-      vfx: attacker.element === "light" ? "holy_slash" : "shadow_slash"
+      vfx: isBow ? "arrow_shot" : (attacker.element === "light" ? "holy_slash" : "shadow_slash")
     };
   }
 
@@ -1562,7 +1841,7 @@ class EclipseMobileGame {
     setTimeout(() => el.remove(), 980);
   }
 
-  async applyDamage(unit, amount, isCrit = false) {
+  async applyDamage(unit, amount, isCrit = false, attacker = null) {
     this.audio.playSfx(isCrit ? "combat_hit_crit" : "combat_hit_normal");
     unit.hp = Math.max(0, unit.hp - amount);
     this.redrawHpBar(unit);
@@ -1579,7 +1858,16 @@ class EclipseMobileGame {
       unit.alive = false;
       unit.group.visible = false;
       this.renderAllyRoster();
+      if (attacker && attacker.team === "player" && unit.team === "enemy") {
+        await this.gainExp(attacker, unit.is_boss ? 120 : 65);
+      }
       await this.checkBattleEnd(unit);
+    } else if (unit.alive && unit.is_boss && unit.hp <= this.getStat(unit, "hp") * 0.5) {
+      const halfKey = `${this.currentStageId}_boss_half`;
+      if (!this.triggeredEvents.has(halfKey) && this.dialogueData?.scenes?.[halfKey]) {
+        this.triggeredEvents.add(halfKey);
+        await this.playDialogue(this.dialogueData.scenes[halfKey]);
+      }
     }
   }
 
@@ -1588,11 +1876,15 @@ class EclipseMobileGame {
     this.clearHighlights();
     const skill = this.makeBasicSkill(attacker);
     this.setUnitFacing(attacker, defender.group.position.x - attacker.group.position.x, defender.group.position.z - attacker.group.position.z);
-    this.audio.playSfx(skill.vfx);
+    this.audio.playSfx(skill.vfx === "arrow_shot" ? "shadow_slash" : skill.vfx);
     await this.vfx.playChoreographedSkill(attacker, defender.group.position, skill, false);
     const res = this.calcDamage(attacker, defender, skill);
     this.spawnFloatingText(defender.group.position, `-${res.amount}${res.isCrit ? " 暴擊!" : ""}`, res.isCrit ? "#ffe159" : "#ff636e");
-    await this.applyDamage(defender, res.amount, res.isCrit);
+    const wasAlive = defender.alive;
+    await this.applyDamage(defender, res.amount, res.isCrit, attacker);
+    if (wasAlive && defender.alive && attacker.team === "player") {
+      await this.gainExp(attacker, 28);
+    }
 
     this.markUnitDone(attacker);
     this.mode = "IDLE";
@@ -1612,6 +1904,8 @@ class EclipseMobileGame {
     await this.vfx.playChoreographedSkill(caster, centerPos, skill, true);
 
     const aoeCoords = this.getTilesInRange(cx, cy, 0, skill.aoe_radius || 0);
+    let hitSupportOrDamage = false;
+    let scoredKill = false;
     for (const [tx, ty] of aoeCoords) {
       const target = this.getUnitAt(tx, ty);
       if (!target) continue;
@@ -1620,9 +1914,11 @@ class EclipseMobileGame {
         target.hp = Math.min(this.getStat(target, "hp"), target.hp + healAmt);
         this.redrawHpBar(target);
         this.spawnFloatingText(target.group.position, `+${healAmt} HP`, "#5ef59b");
+        hitSupportOrDamage = true;
       } else if (skill.type === "buff" && target.team === caster.team) {
         target.tempBuffs[skill.buff_stat] = (target.tempBuffs[skill.buff_stat] || 0) + skill.buff_amount;
         this.spawnFloatingText(target.group.position, `+${skill.buff_amount} ${skill.buff_stat.toUpperCase()}`, "#7dd3fc");
+        hitSupportOrDamage = true;
       } else if (skill.type === "damage" && target.team !== caster.team) {
         const res = this.calcDamage(caster, target, skill);
         this.spawnFloatingText(target.group.position, `-${res.amount}${res.isCrit ? " 暴擊!" : ""}`, res.isCrit ? "#ffe159" : "#ff636e");
@@ -1632,8 +1928,13 @@ class EclipseMobileGame {
           this.redrawHpBar(caster);
           this.spawnFloatingText(caster.group.position, `+${drain}`, "#5ef59b");
         }
-        await this.applyDamage(target, res.amount, res.isCrit);
+        hitSupportOrDamage = true;
+        await this.applyDamage(target, res.amount, res.isCrit, caster);
+        if (!target.alive) scoredKill = true;
       }
+    }
+    if (hitSupportOrDamage && !scoredKill && !this.battleEnded && caster.team === "player") {
+      await this.gainExp(caster, skill.type === "damage" ? 30 : 32);
     }
 
     this.markUnitDone(caster);
@@ -1690,8 +1991,12 @@ class EclipseMobileGame {
     }
     this.updateHeader();
     this.renderAllyRoster();
-    if (this.currentStageId === "ch01_dawn_bridge" && this.turnNumber === 2 && this.dialogueData.scenes.turn_2) {
-      await this.playDialogue(this.dialogueData.scenes.turn_2);
+    if (this.turnNumber === 2) {
+      const turn2Key = this.currentStageId === "ch01_dawn_bridge" ? "turn_2" : `${this.currentStageId}_turn_2`;
+      if (!this.triggeredEvents.has(turn2Key) && this.dialogueData?.scenes?.[turn2Key]) {
+        this.triggeredEvents.add(turn2Key);
+        await this.playDialogue(this.dialogueData.scenes[turn2Key]);
+      }
     }
     this.audio.playSfx("ui_phase_player");
     await this.showBanner(`第 ${this.turnNumber} 回合 — 我方回合`, "#7dd3fc");
@@ -1751,10 +2056,15 @@ class EclipseMobileGame {
     if (defeatedUnit.is_boss || enemiesAlive === 0) {
       this.battleEnded = true;
       this.mode = "BUSY";
+      this.promotionSeals += 1;
+      for (const u of this.units) {
+        if (u.team === "player") this.saveUnitProgress(u);
+      }
+      this.updateHeader();
       this.audio.playBgm("bgm_victory_fanfare");
       const vicKey = this.currentStageId === "ch01_dawn_bridge" ? "victory" : `${this.currentStageId}_victory`;
       await this.playDialogue(this.dialogueData.scenes[vicKey] || []);
-      await this.showBanner(`VICTORY — 戰鬥勝利！`, "#ffe26a", true, Boolean(this.mapData.next_map_id));
+      await this.showBanner(`VICTORY — 戰鬥勝利！（獲得 轉職聖印 ×1）`, "#ffe26a", true, Boolean(this.mapData.next_map_id));
     } else if (playersAlive === 0) {
       this.battleEnded = true;
       this.mode = "BUSY";

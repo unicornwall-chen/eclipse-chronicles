@@ -2,6 +2,8 @@
   "paladin": {
     "id": "paladin",
     "name": "聖殿騎士",
+    "tier": 1,
+    "promotes_to": "dawn_templar",
     "element": "light",
     "sprite": "hero_paladin",
     "description": "白銀聖約國的精銳前排騎士，擅長聖光劍技與守護陣線。",
@@ -11,9 +13,24 @@
     "attack_range": 1,
     "skills": ["holy_slash", "aegis_vow", "radiant_judgment"]
   },
+  "dawn_templar": {
+    "id": "dawn_templar",
+    "name": "晨曦聖堂騎士",
+    "tier": 2,
+    "element": "light",
+    "sprite": "hero_paladin",
+    "description": "覺醒聖陽之誓的二轉聖堂騎士，攻防全面飛躍並習得天界大招。",
+    "base_stats": {"hp": 145, "mp": 52, "atk": 34, "mag": 22, "def": 24, "res": 18, "spd": 13, "crit": 16},
+    "move": 5,
+    "jump": 2,
+    "attack_range": 1,
+    "skills": ["holy_slash", "aegis_vow", "radiant_judgment", "celestial_breaker"]
+  },
   "priestess": {
     "id": "priestess",
     "name": "晨曦祭司",
+    "tier": 1,
+    "promotes_to": "solar_oracle",
     "element": "light",
     "sprite": "priestess_light",
     "description": "侍奉聖陽索爾的治癒與審判祭司，能治療隊友並降下聖光柱。",
@@ -23,9 +40,24 @@
     "attack_range": 2,
     "skills": ["dawn_heal", "radiant_pillar", "blessing_halo"]
   },
+  "solar_oracle": {
+    "id": "solar_oracle",
+    "name": "聖陽神諭者",
+    "tier": 2,
+    "element": "light",
+    "sprite": "priestess_light",
+    "description": "聆聽雙日神諭的二轉大祭司，擁有廣域神聖復甦與熾白審判之力。",
+    "base_stats": {"hp": 108, "mp": 92, "atk": 14, "mag": 37, "def": 14, "res": 27, "spd": 14, "crit": 14},
+    "move": 4,
+    "jump": 2,
+    "attack_range": 3,
+    "skills": ["dawn_heal", "radiant_pillar", "blessing_halo", "sacred_revival"]
+  },
   "shadow_blade": {
     "id": "shadow_blade",
     "name": "影刃刺客",
+    "tier": 1,
+    "promotes_to": "eclipse_phantom",
     "element": "dark",
     "sprite": "shadow_blade",
     "description": "穿梭於高地與陰影的暗影刺客，擁有極高跳躍力與致命暴擊。",
@@ -35,9 +67,24 @@
     "attack_range": 1,
     "skills": ["shadow_step", "eclipse_fang", "smoke_veil"]
   },
+  "eclipse_phantom": {
+    "id": "eclipse_phantom",
+    "name": "蝕影幻刃",
+    "tier": 2,
+    "element": "dark",
+    "sprite": "shadow_blade",
+    "description": "化作無形暗影的二轉暗殺大師，超高機動與一擊必殺級暴擊率。",
+    "base_stats": {"hp": 116, "mp": 56, "atk": 38, "mag": 18, "def": 15, "res": 16, "spd": 22, "crit": 38},
+    "move": 6,
+    "jump": 4,
+    "attack_range": 1,
+    "skills": ["shadow_step", "eclipse_fang", "smoke_veil", "phantom_barrage"]
+  },
   "arcane_mage": {
     "id": "arcane_mage",
     "name": "星詠魔導士",
+    "tier": 1,
+    "promotes_to": "astral_archmage",
     "element": "neutral",
     "sprite": "arcane_mage",
     "description": "觀星塔的星辰學者，能召喚大範圍星隕與冰霜術式控場。",
@@ -47,9 +94,24 @@
     "attack_range": 3,
     "skills": ["starfall_meteor", "frost_bind", "astral_bolt"]
   },
+  "astral_archmage": {
+    "id": "astral_archmage",
+    "name": "蒼穹大魔導",
+    "tier": 2,
+    "element": "neutral",
+    "sprite": "arcane_mage",
+    "description": "掌握古代雙日星圖的二轉大魔導士，能引動毀天滅地的銀河裁決。",
+    "base_stats": {"hp": 100, "mp": 105, "atk": 12, "mag": 42, "def": 12, "res": 26, "spd": 15, "crit": 18},
+    "move": 4,
+    "jump": 2,
+    "attack_range": 4,
+    "skills": ["starfall_meteor", "frost_bind", "astral_bolt", "galaxy_verdict"]
+  },
   "dragon_lancer": {
     "id": "dragon_lancer",
     "name": "龍槍衛士",
+    "tier": 1,
+    "promotes_to": "sky_dragoon",
     "element": "light",
     "sprite": "dragon_lancer",
     "description": "手持長槍的高機動破陣騎士，具備 2 格長槍突刺與破甲範圍技。",
@@ -59,9 +121,24 @@
     "attack_range": 2,
     "skills": ["holy_slash", "radiant_judgment", "aegis_vow"]
   },
+  "sky_dragoon": {
+    "id": "sky_dragoon",
+    "name": "蒼穹龍騎將",
+    "tier": 2,
+    "element": "light",
+    "sprite": "dragon_lancer",
+    "description": "飛躍五層要塞高地的二轉龍騎統帥，兼具超強突破力與龍魂破陣技。",
+    "base_stats": {"hp": 152, "mp": 54, "atk": 36, "mag": 16, "def": 22, "res": 16, "spd": 16, "crit": 22},
+    "move": 6,
+    "jump": 3,
+    "attack_range": 2,
+    "skills": ["holy_slash", "radiant_judgment", "aegis_vow", "dragon_soul_dive"]
+  },
   "holy_ranger": {
     "id": "holy_ranger",
     "name": "聖弓遊俠",
+    "tier": 1,
+    "promotes_to": "gale_sniper",
     "element": "light",
     "sprite": "holy_ranger",
     "description": "擅長佔領高地的遠程神射手，在高處可壓制大片戰場。",
@@ -71,9 +148,23 @@
     "attack_range": 4,
     "skills": ["shadow_arrow", "radiant_pillar"]
   },
+  "gale_sniper": {
+    "id": "gale_sniper",
+    "name": "疾風神射手",
+    "tier": 2,
+    "element": "light",
+    "sprite": "holy_ranger",
+    "description": "制霸全戰場的二轉神射手，射程高達 5 格並習得範圍光矢星雨。",
+    "base_stats": {"hp": 106, "mp": 60, "atk": 36, "mag": 20, "def": 14, "res": 18, "spd": 20, "crit": 32},
+    "move": 5,
+    "jump": 3,
+    "attack_range": 5,
+    "skills": ["shadow_arrow", "radiant_pillar", "light_arrow_rain"]
+  },
   "dark_knight": {
     "id": "dark_knight",
     "name": "黑曜騎士",
+    "tier": 2,
     "element": "dark",
     "sprite": "dark_knight",
     "description": "揮舞蝕月巨劍的重裝暗騎士，能汲取敵人生命並釋放暗影震波。",
@@ -86,6 +177,7 @@
   "dark_soldier": {
     "id": "dark_soldier",
     "name": "蝕影步兵",
+    "tier": 1,
     "element": "dark",
     "sprite": "dark_soldier",
     "description": "蝕影騎士團的前鋒步兵，擅長正面推進與圍攻。",
@@ -98,6 +190,7 @@
   "dark_archer": {
     "id": "dark_archer",
     "name": "幽影弓手",
+    "tier": 1,
     "element": "dark",
     "sprite": "dark_archer",
     "description": "佔據高地進行遠程壓制的暗影弓箭手。",
@@ -110,6 +203,7 @@
   "dark_mage": {
     "id": "dark_mage",
     "name": "暗月術士",
+    "tier": 1,
     "element": "dark",
     "sprite": "dark_mage",
     "description": "操縱蝕月暗能量的法師，能施放範圍暗影法術。",

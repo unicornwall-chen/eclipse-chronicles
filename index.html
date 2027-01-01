@@ -33,9 +33,13 @@
 
       <div id="stage-cards" class="stage-cards"></div>
 
+      <div class="title-actions">
+        <button id="btn-title-camp" class="btn-camp-title">🏕 營地整備・二轉轉職樹・羈絆劇情</button>
+      </div>
+
       <div class="title-tips">
-        <div>👆 <strong>點擊</strong>：點藍格預覽路徑，再點一次或按「確認」執行</div>
-        <div>✋ <strong>單指拖曳</strong>：平移地圖｜<strong>雙指左右滑 / 右側 🔄</strong>：旋轉角度｜<strong>雙指開合</strong>：縮放</div>
+        <div>👆 <strong>一鍵操作</strong>：點藍格即時移動（誤點按 ↩ 撤銷）｜點紅敵／技能格直接施放</div>
+        <div>✋ <strong>單指拖曳</strong>：平移地圖｜<strong>雙指左右滑 / 右側 🔄</strong>：360° 旋轉｜<strong>雙指開合</strong>：縮放</div>
       </div>
     </div>
   </div>
@@ -45,6 +49,7 @@
     <select id="stage-select" class="stage-select" aria-label="切換關卡"></select>
     <span id="turn-badge" class="badge badge-turn">T1</span>
     <span id="phase-badge" class="badge badge-player">我方</span>
+    <button id="btn-camp" class="btn-icon-top" aria-label="營地整備與轉職" title="營地整備／轉職">🏕</button>
     <button id="btn-mute" class="btn-mute" aria-label="音樂音效開關" title="音樂音效開關">🔊</button>
     <button id="btn-end-turn" class="btn-end-turn">結束回合</button>
   </header>
@@ -121,6 +126,7 @@
         <h3 id="stats-modal-title">角色詳細資訊</h3>
         <button id="btn-close-stats" class="btn-small">關閉 ✕</button>
       </div>
+      <div id="unit-exp-row" class="stats-exp-row"></div>
       <div id="unit-stats-grid" class="stats-grid"></div>
       <div id="unit-equip-summary" class="equip-summary"></div>
     </div>
@@ -130,10 +136,28 @@
   <div id="equip-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>⚔ 點擊即時替換裝備</h3>
+        <h3 id="equip-modal-title">⚔ 點擊即時替換裝備</h3>
         <button id="btn-close-equip" class="btn-small">關閉 ✕</button>
       </div>
       <div id="equip-list" class="equip-list"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Camp / Pre-Battle Prep & Tier-2 Promotion Modal -->
+  <div id="camp-modal" class="modal-backdrop hidden">
+    <div class="modal-card camp-modal-card">
+      <div class="modal-header">
+        <div class="camp-title-wrap">
+          <h3>🏕 營地整備與轉職</h3>
+          <span id="camp-seals-badge" class="seal-badge">轉職聖印 ×2</span>
+        </div>
+        <button id="btn-close-camp" class="btn-small">關閉 ✕</button>
+      </div>
+      <div class="camp-toolbar">
+        <button id="btn-camp-story" class="btn-camp-story">📖 播放營地篝火羈絆劇情</button>
+        <div class="camp-tip">戰鬥累積 EXP 自動升級；消耗 1 枚「轉職聖印」即可進階二轉並習得終極奧義（過關＋1 聖印）</div>
+      </div>
+      <div id="camp-roster" class="camp-roster"></div>
     </div>
   </div>
 
@@ -158,6 +182,7 @@
     <div id="phase-banner-text" class="phase-banner-text">我方回合</div>
     <div id="banner-actions" class="banner-actions hidden">
       <button id="btn-next-stage" class="btn-primary hidden">▶ 進入下一戰</button>
+      <button id="btn-banner-camp" class="btn-secondary">🏕 營地整備／轉職</button>
       <button id="btn-restart-battle" class="btn-secondary">🔄 重玩本關</button>
     </div>
   </div>

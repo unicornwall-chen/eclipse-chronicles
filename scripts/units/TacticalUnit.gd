@@ -5,15 +5,19 @@ extends Node3D
 ## floating HP/MP bars, and smooth hop-along-path movement.
 
 signal unit_defeated(unit: TacticalUnit)
+signal unit_leveled_up(unit: TacticalUnit, new_level: int)
+signal unit_promoted(unit: TacticalUnit, new_class_name: String)
 
 var unit_id: String = ""
 var display_name: String = ""
 var class_id: String = "paladin"
 var class_name_zh: String = "聖殿騎士"
+var tier: int = 1
 var team: String = "player" # "player" or "enemy"
 var element: String = "light"
 var is_boss: bool = false
 var level: int = 1
+var exp: int = 0
 
 var grid_pos: Vector2i = Vector2i.ZERO
 var base_stats: Dictionary = {}
@@ -40,10 +44,12 @@ func setup(unit_cfg: Dictionary, world_pos: Vector3) -> void:
 	team = unit_cfg.get("team", "player")
 	is_boss = bool(unit_cfg.get("is_boss", false))
 	level = int(unit_cfg.get("level", 1))
+	exp = int(unit_cfg.get("exp", 0))
 	grid_pos = Vector2i(int(unit_cfg.get("x", 0)), int(unit_cfg.get("y", 0)))
 
 	var cls: Dictionary = GameData.get_class_data(class_id)
 	class_name_zh = cls.get("name", "騎士")
+	tier = int(cls.get("tier", 1))
 	element = cls.get("element", "neutral")
 	base_stats = cls.get("base_stats", {}).duplicate(true)
 	base_stats["move"] = int(cls.get("move", 4))
@@ -309,6 +315,49 @@ func heal(amount: int) -> void:
 
 func spend_mp(cost: int) -> void:
 	current_mp = max(0, current_mp - cost)
+
+
+func gain_exp(amount: int) -> bool:
+	if team != "player" or not is_alive or amount <= 0:
+		return false
+	exp += amount
+	var leveled := false
+	while exp >= 100:
+		exp -= 100
+		level += 1
+		leveled = true
+	if leveled:
+		current_hp = get_max_hp()
+		current_mp = get_max_mp()
+		_update_hp_bar()
+		unit_leveled_up.emit(self, level)
+	return leveled
+
+
+func promote_class() -> bool:
+	var cur_cls: Dictionary = GameData.get_class_data(class_id)
+	var next_id: String = str(cur_cls.get("promotes_to", ""))
+	if next_id == "":
+		return false
+	var next_cls: Dictionary = GameData.get_class_data(next_id)
+	if next_cls.is_empty():
+		return false
+	class_id = next_id
+	class_name_zh = str(next_cls.get("name", class_name_zh))
+	tier = int(next_cls.get("tier", 2))
+	element = str(next_cls.get("element", element))
+	base_stats = next_cls.get("base_stats", {}).duplicate(true)
+	base_stats["move"] = int(next_cls.get("move", 4))
+	base_stats["jump"] = int(next_cls.get("jump", 2))
+	base_stats["attack_range"] = int(next_cls.get("attack_range", 1))
+	skills.clear()
+	for s in next_cls.get("skills", []):
+		skills.append(str(s))
+	current_hp = get_max_hp()
+	current_mp = get_max_mp()
+	_update_hp_bar()
+	unit_promoted.emit(self, class_name_zh)
+	return true
 
 
 func _update_hp_bar() -> void:

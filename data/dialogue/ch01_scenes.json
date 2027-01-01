@@ -4,24 +4,42 @@
   "scenes": {
     "ch00_border_skirmish_opening": [
       {
+        "speaker": "旁白",
+        "portrait": "",
+        "alignment": "neutral",
+        "text": "聖曆五百二十四年，秋末。白銀聖約國東境「微光哨站」。白晝聖陽高懸，枯木林間卻詭異地凝結出灰白結晶，遠方傳來暗影魔力的低鳴。"
+      },
+      {
         "speaker": "萊恩（聖殿騎士）",
         "portrait": "hero_paladin",
         "alignment": "light",
-        "text": "瑟拉菲娜，小心！邊境哨站前方出現了蝕影軍的斥候小隊！"
+        "text": "瑟拉菲娜，小心！邊境哨站前方出現了蝕影軍的斥候小隊！我的聖銀劍正在強烈共鳴！"
       },
       {
         "speaker": "瑟拉菲娜（晨曦祭司）",
         "portrait": "priestess_light",
         "alignment": "light",
-        "text": "這裡地勢狹小，只有我們兩人。萊恩請站在前線掩護我，我會用「晨曦治癒」與光系法術支援你！"
-      }
-    ],
-    "ch00_border_skirmish_victory": [
+        "text": "這裡地勢狹小，只有我們兩人。蝕影軍屬「暗」屬性，我的「晨曦治癒」與光系術式能有效掩護你——請站在前線搶佔高地！"
+      },
       {
         "speaker": "萊恩（聖殿騎士）",
         "portrait": "hero_paladin",
         "alignment": "light",
-        "text": "斥候隊已經擊退了……但遠方曙光橋方向升起了濃厚的黑霧！我們必須立刻趕去支援！"
+        "text": "交給我吧！絕不讓他們踏入邊境一步！點擊敵人或技能格即可發動一鍵即時攻勢！"
+      }
+    ],
+    "ch00_border_skirmish_victory": [
+      {
+        "speaker": "瑟拉菲娜（晨曦祭司）",
+        "portrait": "priestess_light",
+        "alignment": "light",
+        "text": "這批斥候裝備精良，絕非普通流寇……萊恩，你看東方天際！"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "曙光橋的聖火熄滅了，取而代之的是沖天紫黑濃煙！我們必須立刻趕往曙光橋支援！"
       }
     ],
     "opening": [
@@ -41,19 +59,25 @@
         "speaker": "諾克斯（影刃刺客）",
         "portrait": "shadow_blade",
         "alignment": "dark",
-        "text": "嘖，看來教廷的聖光小少爺們總算睡醒了？算我一份吧，對面領頭的是「黑曜騎士・凱爾文」，光靠你們兩個可撐不住。"
+        "text": "嘖，看來教廷的聖光小少爺們總算睡醒了？我叫諾克斯，算我一份吧——對面領頭的是「黑曜騎士・凱爾文」，光靠你們兩個可撐不住。"
       },
       {
         "speaker": "艾莉絲（星詠魔導士）",
         "portrait": "arcane_mage",
         "alignment": "neutral",
-        "text": "我也來幫忙！北側古代遺跡地勢最高，法師與弓手站在高地能獲得額外傷害加成。萊恩，請先守住中央石橋！"
+        "text": "觀星塔學者艾莉絲也來幫忙！北側古代遺跡地勢最高，法師與祭司站在高地能獲得額外傷害加成。萊恩，請先守住中央石橋！"
       },
       {
         "speaker": "凱爾文（黑曜騎士）",
         "portrait": "dark_knight",
         "alignment": "dark",
-        "text": "……萊恩。沒想到三年不見，你依然握著教廷那把虛偽的聖銀劍。讓我看見你的覺悟吧！"
+        "text": "……萊恩。沒想到三年不見，你依然握著教廷那把虛偽的聖銀劍。若你執意擋路，就用我教給你的劍，讓我看見你的覺悟吧！"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "凱爾文導師……三年前到底發生了什麼？！但在真相水落石出之前，我絕不會把身後的村莊與夥伴交給暗影！"
       }
     ],
     "turn_2": [
@@ -67,7 +91,27 @@
         "speaker": "諾克斯（影刃刺客）",
         "portrait": "shadow_blade",
         "alignment": "dark",
-        "text": "別聽他動搖軍心了！利用我的高跳躍力繞過高低差切進後排，或隨時打開「裝備」欄更換飾品吧！"
+        "text": "別聽他動搖軍心了！利用我的高跳躍力繞過高低差切進後排，或點右上角「🏕 營地」隨時整備裝備與二轉轉職！"
+      }
+    ],
+    "ch01_dawn_bridge_boss_half": [
+      {
+        "speaker": "凱爾文（黑曜騎士）",
+        "portrait": "dark_knight",
+        "alignment": "dark",
+        "text": "唔……好銳利的配合！萊恩，你的劍不再只有教廷的死板招式，你學會了相信不同立場的夥伴。"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "導師，停手吧！把三年前的淨化令與「白化荒漠」的真相告訴我！"
+      },
+      {
+        "speaker": "凱爾文（黑曜騎士）",
+        "portrait": "dark_knight",
+        "alignment": "dark",
+        "text": "太遲了……既然你還沒有足夠的力量承擔真相，就接下我的「蝕月重斬」吧！"
       }
     ],
     "victory": [
@@ -75,35 +119,143 @@
         "speaker": "凱爾文（黑曜騎士）",
         "portrait": "dark_knight",
         "alignment": "dark",
-        "text": "唔……好耀眼的劍鋒。萊恩，你的確成長了……但晨曦要塞的主力已在前方等著你們。"
+        "text": "唔……好耀眼的劍鋒。萊恩，你的確成長了……但蝕影軍主力已佔據前方的「晨曦要塞」，若想知道白化荒漠的真相，就憑雙腳殺進來吧！"
+      },
+      {
+        "speaker": "瑟拉菲娜（晨曦祭司）",
+        "portrait": "priestess_light",
+        "alignment": "light",
+        "text": "……白化荒漠。今晚在營地休整時，我會把教廷派我前來的真正秘密告訴大家。"
       },
       {
         "speaker": "萊恩（聖殿騎士）",
         "portrait": "hero_paladin",
         "alignment": "light",
-        "text": "曙光橋守住了！前方就是晨曦要塞，與增援部隊會合後，準備迎接大規模攻防戰！"
+        "text": "曙光橋守住了！先到「🏕 營地整備」領取轉職聖印、與援軍會合，準備迎接晨曦要塞大規模攻防戰！"
       }
     ],
-    "ch01_fortress_siege_opening": [
+    "ch01_camp_intermission": [
+      {
+        "speaker": "旁白",
+        "portrait": "",
+        "alignment": "neutral",
+        "text": "【幕間・營地篝火羈絆】深夜，曙光橋西岸前線營地。篝火劈啪作響，遠方晨曦要塞的輪廓在紫黑雲層下若隱若現。"
+      },
+      {
+        "speaker": "瑟拉菲娜（晨曦祭司）",
+        "portrait": "priestess_light",
+        "alignment": "light",
+        "text": "其實北境已出現「白化荒漠」——過度凝聚的聖光正吞噬土地生機與居民記憶。大審判長奧古斯都下令封鎖真相，凱爾文導師的家人恐怕就是三年前淨化令的犧牲者……"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "怎麼會……我一直以為聖光帶給人們的是救贖！教廷竟然為了掩蓋失控，親手抹殺了無辜的人嗎？！"
+      },
+      {
+        "speaker": "諾克斯（影刃刺客）",
+        "portrait": "shadow_blade",
+        "alignment": "dark",
+        "text": "現在你總算看清教廷的真面目了吧。不過蝕影團長馬爾薩斯也已經瘋了，想讓世界墜入永恆黑夜——這就是我選擇站到你們這邊的理由。"
+      },
+      {
+        "speaker": "艾莉絲（星詠魔導士）",
+        "portrait": "arcane_mage",
+        "alignment": "neutral",
+        "text": "別灰心！我剛在古代遺跡找到兩枚「轉職聖印」——光暗原為雙輪！使用聖印即可將一轉職業晉升為二轉高階職業，覺醒超強二轉奧義！"
+      },
       {
         "speaker": "加雷斯（龍槍衛士）",
         "portrait": "dragon_lancer",
         "alignment": "light",
-        "text": "萊恩隊長！龍槍部隊與聖弓遊俠莉亞前來報到！南側側橋就交給我們突破！"
+        "text": "哈哈！萊恩隊長，我與莉亞星夜趕來增援了！無論前方是教廷還是蝕影軍，龍槍與聖弓永遠與你並肩作戰！"
       },
       {
         "speaker": "莉亞（聖弓遊俠）",
         "portrait": "holy_ranger",
         "alignment": "light",
-        "text": "這座要塞高低差極大、戰線寬廣。我會佔領高處壓制敵方高塔的暗弓與暗月祭司，六人小隊全員出擊！"
+        "text": "要塞足足有五層高低差與南北雙橋。趁現在在營地調整裝備與轉職吧，破曉前我們一舉奪回晨曦要塞！"
+      }
+    ],
+    "ch01_fortress_siege_opening": [
+      {
+        "speaker": "旁白",
+        "portrait": "",
+        "alignment": "neutral",
+        "text": "異常日蝕吞噬了破曉天際，紫金微光灑落在五層高地構成的「晨曦要塞」。八名精銳蝕影軍將士嚴陣以待。"
+      },
+      {
+        "speaker": "加雷斯（龍槍衛士）",
+        "portrait": "dragon_lancer",
+        "alignment": "light",
+        "text": "萊恩隊長！龍槍部隊與聖弓遊俠莉亞前來報到！南側側橋就交給我們強行突破！"
+      },
+      {
+        "speaker": "莉亞（聖弓遊俠）",
+        "portrait": "holy_ranger",
+        "alignment": "light",
+        "text": "這座要塞高低差極大、戰線寬廣。我會佔領高處壓制敵方高塔的幽影弓手與暗月術士，六人小隊全員出擊！"
+      },
+      {
+        "speaker": "凱爾文（黑曜騎士）",
+        "portrait": "dark_knight",
+        "alignment": "dark",
+        "text": "你們果然來了，萊恩。看看頭頂的日蝕吧——若連這座五層要塞都無法跨越，又憑什麼承擔改變世界的重量？全軍迎戰！"
+      }
+    ],
+    "ch01_fortress_siege_turn_2": [
+      {
+        "speaker": "艾莉絲（星詠魔導士）",
+        "portrait": "arcane_mage",
+        "alignment": "neutral",
+        "text": "日蝕天象完全展開了！現在光暗共鳴達到極限，善用南北雙橋分進合擊，別讓隊伍擠在中央吃下範圍法術！"
+      },
+      {
+        "speaker": "諾克斯（影刃刺客）",
+        "portrait": "shadow_blade",
+        "alignment": "dark",
+        "text": "五層高牆對我來說只是墊腳石！高地後排的暗月術士交給我繞後解決！"
+      }
+    ],
+    "ch01_fortress_siege_boss_half": [
+      {
+        "speaker": "凱爾文（黑曜騎士）",
+        "portrait": "dark_knight",
+        "alignment": "dark",
+        "text": "……好樣的，萊恩！連這座五層鐵壁都被你們正面撕開了！"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "導師！我已經知道白化荒漠的真相了！放下武器，和我們一起尋找第三條路吧！"
+      },
+      {
+        "speaker": "凱爾文（黑曜騎士）",
+        "portrait": "dark_knight",
+        "alignment": "dark",
+        "text": "我的雙手已沾滿血債，但蝕影軍內還需要有人牽制馬爾薩斯……用你最強的一擊擊敗我，證明你真的能打破這個腐朽的世界！"
       }
     ],
     "ch01_fortress_siege_victory": [
+      {
+        "speaker": "凱爾文（黑曜騎士）",
+        "portrait": "dark_knight",
+        "alignment": "dark",
+        "text": "勝負已分……接住這枚黑曜徽章，上面刻著北境「白化荒漠」秘密遺跡的座標。去親眼看看這個世界真正的模樣吧，萊恩。"
+      },
       {
         "speaker": "瑟拉菲娜（晨曦祭司）",
         "portrait": "priestess_light",
         "alignment": "light",
         "text": "晨曦要塞奪回來了！但凱爾文臨走前留下的「白化荒漠」線索……我們的旅程才正要開始。"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "光不是用來抹殺影子，而是為了照亮彼此。夥伴們，下一站——北境，第二章〈白化荒漠的哭聲〉！"
       }
     ]
   }
