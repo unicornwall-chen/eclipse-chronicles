@@ -19,29 +19,89 @@
 <body>
   <div id="canvas-container"></div>
   <div id="floating-layer"></div>
+  <div id="toast-msg" class="toast-msg hidden"></div>
 
-  <!-- Title Screen Overlay -->
-  <div id="title-screen" class="overlay-screen">
-    <div class="title-card">
-      <div class="eclipse-emblem">
-        <div class="sun-ring"></div>
-        <div class="moon-core"></div>
-      </div>
-      <div class="title-kicker">ECLIPSE CHRONICLES · MOBILE 2.5D SRPG</div>
-      <h1 class="game-title">蝕光紀元：聖影戰記</h1>
-      <p class="game-subtitle">手機觸控專用 2.5D 棋盤戰略 RPG（小／中／大型戰場）</p>
+  <!-- Animated Title Cover & Animated JRPG Game Menu -->
+  <div id="title-screen" class="title-screen">
+    <div class="title-art-backdrop"></div>
+    <canvas id="title-fx-canvas" class="title-fx-canvas"></canvas>
+    <div class="title-vignette"></div>
 
-      <div id="stage-cards" class="stage-cards"></div>
-
-      <div class="title-actions">
-        <button id="btn-title-camp" class="btn-camp-title">🏕 營地整備・二轉轉職樹・羈絆劇情</button>
-      </div>
-
-      <div class="title-tips">
-        <div>👆 <strong>一鍵操作</strong>：點藍格即時移動（誤點按 ↩ 撤銷）｜點紅敵／技能格直接施放</div>
-        <div>✋ <strong>單指拖曳</strong>：平移地圖｜<strong>雙指左右滑 / 右側 🔄</strong>：360° 旋轉｜<strong>雙指開合</strong>：縮放</div>
+    <!-- Top Quick Controls on Cover -->
+    <div class="title-top-bar">
+      <span class="version-pill">HD-2D · CH.1 完整試玩版</span>
+      <div class="title-top-actions">
+        <button id="btn-title-toggle-menu" class="cover-chip-btn hidden" aria-label="隱藏或顯示選單">👁 純賞封面</button>
+        <button id="btn-title-mute" class="cover-chip-btn" aria-label="音樂開關">🔊</button>
       </div>
     </div>
+
+    <!-- Animated Solar Eclipse Crest & Shimmering Title Logo -->
+    <div id="title-hero-block" class="title-hero-block">
+      <div class="eclipse-crest">
+        <div class="crest-orbit crest-orbit-outer"></div>
+        <div class="crest-orbit crest-orbit-inner"></div>
+        <div class="crest-corona"></div>
+        <div class="crest-sun"></div>
+        <div class="crest-moon"></div>
+      </div>
+      <div class="title-kicker">ECLIPSE CHRONICLES · 2.5D TACTICAL SRPG</div>
+      <h1 class="game-title">蝕光紀元：聖影戰記</h1>
+      <p class="game-subtitle">光與暗交蝕的雙日戰記 · 手機觸控 2.5D 戰棋</p>
+
+      <!-- Animated HD-2D Hero Showcase Strip -->
+      <div class="hero-strip">
+        <div class="hero-chip light" style="--d:0s"><img src="./assets/portraits/hero_paladin.png?v=hd2d3" alt="萊恩" /></div>
+        <div class="hero-chip light" style="--d:0.25s"><img src="./assets/portraits/priestess_light.png?v=hd2d3" alt="瑟拉菲娜" /></div>
+        <div class="hero-chip dark" style="--d:0.5s"><img src="./assets/portraits/shadow_blade.png?v=hd2d3" alt="諾克斯" /></div>
+        <div class="hero-chip neutral" style="--d:0.75s"><img src="./assets/portraits/arcane_mage.png?v=hd2d3" alt="艾莉絲" /></div>
+        <div class="hero-chip dark" style="--d:1.0s"><img src="./assets/portraits/dark_knight.png?v=hd2d3" alt="凱爾文" /></div>
+      </div>
+    </div>
+
+    <!-- Phase 1: Tap-to-Enter Cover Prompt -->
+    <div id="cover-tap-prompt" class="cover-tap-prompt">
+      <div class="tap-prompt-pill">✦ 輕觸畫面進入主選單 · TAP TO START ✦</div>
+      <div class="tap-prompt-sub">建議開啟聲音，體驗原創日系奇幻配樂與動畫封面</div>
+    </div>
+
+    <!-- Phase 2: Staggered Animated JRPG Main Menu -->
+    <nav id="animated-main-menu" class="animated-main-menu hidden" aria-label="遊戲主選單">
+      <button id="btn-menu-continue" class="menu-btn menu-btn-continue hidden" style="--i:0">
+        <span class="menu-btn-shine"></span>
+        <span class="menu-btn-main">▶ 繼續冒險</span>
+        <span id="continue-meta" class="menu-btn-sub">讀取最近存檔</span>
+      </button>
+
+      <button id="btn-menu-stages" class="menu-btn menu-btn-primary" style="--i:1">
+        <span class="menu-btn-shine"></span>
+        <span class="menu-btn-main">⚔ 開始戰役・關卡選擇</span>
+        <span class="menu-btn-sub">序章 9×7 ／ 曙光橋 14×10 ／ 晨曦要塞 18×12</span>
+      </button>
+
+      <div class="menu-grid">
+        <button id="btn-title-save" class="menu-tile" style="--i:2">
+          <span class="menu-tile-ico">💾</span>
+          <span class="menu-tile-lbl">存檔／讀檔</span>
+        </button>
+        <button id="btn-title-camp" class="menu-tile" style="--i:3">
+          <span class="menu-tile-ico">🏕</span>
+          <span class="menu-tile-lbl">營地／轉職</span>
+        </button>
+        <button id="btn-title-graphics" class="menu-tile" style="--i:4">
+          <span class="menu-tile-ico">🎨</span>
+          <span class="menu-tile-lbl">畫質調整</span>
+        </button>
+        <button id="btn-title-audio" class="menu-tile" style="--i:5">
+          <span class="menu-tile-ico">🎵</span>
+          <span class="menu-tile-lbl">音樂調整</span>
+        </button>
+      </div>
+
+      <button id="btn-title-gallery" class="menu-btn menu-btn-gallery" style="--i:6">
+        <span class="menu-btn-main">🖼 美術畫展・角色立繪與概念圖鑑賞</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Ultra-Slim Single-Row Top Bar (~36px) -->
@@ -50,6 +110,7 @@
     <span id="turn-badge" class="badge badge-turn">T1</span>
     <span id="phase-badge" class="badge badge-player">我方</span>
     <button id="btn-camp" class="btn-icon-top" aria-label="營地整備與轉職" title="營地整備／轉職">🏕</button>
+    <button id="btn-sys-menu" class="btn-icon-top" aria-label="系統選單（存檔／畫質／音樂）" title="系統選單">⚙</button>
     <button id="btn-mute" class="btn-mute" aria-label="音樂音效開關" title="音樂音效開關">🔊</button>
     <button id="btn-end-turn" class="btn-end-turn">結束回合</button>
   </header>
@@ -119,9 +180,177 @@
     <button id="btn-wait" class="sq-btn sq-wait">⏳ 待機</button>
   </aside>
 
+  <!-- Stage Select Animated Bottom-Sheet Modal -->
+  <div id="stage-modal" class="modal-backdrop hidden">
+    <div class="modal-card sheet-anim">
+      <div class="modal-header">
+        <h3>⚔ 選擇出擊戰役</h3>
+        <button id="btn-close-stages" class="btn-small">關閉 ✕</button>
+      </div>
+      <div id="stage-cards" class="stage-cards"></div>
+      <div class="title-tips">
+        <div>👆 <strong>一鍵操作</strong>：點藍格即時移動（誤點按 ↩ 撤銷）｜點紅敵／技能格直接施放</div>
+        <div>✋ <strong>單指拖曳</strong>：平移｜<strong>雙指左右滑 / 右側 🔄</strong>：360° 旋轉｜<strong>雙指開合</strong>：縮放</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Battle Animated System / Pause Menu Modal -->
+  <div id="system-modal" class="modal-backdrop hidden">
+    <div class="modal-card sheet-anim">
+      <div class="modal-header">
+        <h3>⚙ 系統選單</h3>
+        <button id="btn-close-system" class="btn-small">返回戰場 ✕</button>
+      </div>
+      <div class="sys-menu-grid">
+        <button id="btn-sys-save" class="sys-btn">💾 存檔／讀檔</button>
+        <button id="btn-sys-graphics" class="sys-btn">🎨 畫質調整</button>
+        <button id="btn-sys-audio" class="sys-btn">🎵 音樂調整</button>
+        <button id="btn-sys-gallery" class="sys-btn">🖼 美術畫展</button>
+        <button id="btn-sys-stages" class="sys-btn">🗺 切換關卡</button>
+        <button id="btn-sys-title" class="sys-btn sys-btn-warn">🏠 返回動畫封面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Load Slots Modal (Auto-Save + 3 Manual Slots) -->
+  <div id="save-modal" class="modal-backdrop hidden">
+    <div class="modal-card camp-modal-card sheet-anim">
+      <div class="modal-header">
+        <h3>💾 存檔與讀檔管理</h3>
+        <button id="btn-close-save" class="btn-small">關閉 ✕</button>
+      </div>
+      <div class="camp-tip" style="margin-bottom:8px;">
+        完整保存目前戰場進度、角色座標／血量、等級經驗、二轉職業與裝備（支援本機自動記憶）。
+      </div>
+      <div id="save-slots-list" class="save-slots-list"></div>
+    </div>
+  </div>
+
+  <!-- Graphics / Display Settings Modal -->
+  <div id="graphics-modal" class="modal-backdrop hidden">
+    <div class="modal-card sheet-anim">
+      <div class="modal-header">
+        <h3>🎨 畫質與畫面調整</h3>
+        <button id="btn-close-graphics" class="btn-small">關閉 ✕</button>
+      </div>
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong>畫質預設</strong>
+            <span>依手機效能即時切換渲染等級</span>
+          </div>
+          <div class="preset-group" id="gfx-preset-group">
+            <button class="preset-btn" data-preset="low">低</button>
+            <button class="preset-btn" data-preset="medium">中</button>
+            <button class="preset-btn" data-preset="high">高</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong>解析度倍率</strong>
+            <span id="gfx-dpr-val">目前：1.5x</span>
+          </div>
+          <input id="gfx-dpr-slider" class="ui-slider" type="range" min="1" max="2" step="0.25" value="1.5" />
+        </div>
+        <label class="setting-toggle-row">
+          <div class="setting-label">
+            <strong>3D 動態陰影</strong>
+            <span>戰場高地與建築即時光影投射</span>
+          </div>
+          <input id="gfx-shadows" type="checkbox" class="ui-switch" checked />
+        </label>
+        <label class="setting-toggle-row">
+          <div class="setting-label">
+            <strong>光暗粒子與大氣霧效</strong>
+            <span>漂浮光塵、日蝕微粒與景深霧氣</span>
+          </div>
+          <input id="gfx-particles" type="checkbox" class="ui-switch" checked />
+        </label>
+        <label class="setting-toggle-row">
+          <div class="setting-label">
+            <strong>招式震動與衝擊回饋</strong>
+            <span>施放必殺技與暴擊時鏡頭微震</span>
+          </div>
+          <input id="gfx-shake" type="checkbox" class="ui-switch" checked />
+        </label>
+        <label class="setting-toggle-row">
+          <div class="setting-label">
+            <strong>封面動態光粒動畫</strong>
+            <span>主封面日蝕星塵與光束動態層</span>
+          </div>
+          <input id="gfx-cover-anim" type="checkbox" class="ui-switch" checked />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio / Music Settings & Jukebox Modal -->
+  <div id="audio-modal" class="modal-backdrop hidden">
+    <div class="modal-card camp-modal-card sheet-anim">
+      <div class="modal-header">
+        <h3>🎵 音樂與音效調整</h3>
+        <button id="btn-close-audio" class="btn-small">關閉 ✕</button>
+      </div>
+      <div class="settings-list">
+        <label class="setting-toggle-row">
+          <div class="setting-label">
+            <strong>全部靜音</strong>
+            <span>一鍵靜音所有背景音樂與音效</span>
+          </div>
+          <input id="audio-mute-toggle" type="checkbox" class="ui-switch" />
+        </label>
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong>主音量 (Master)</strong>
+            <span id="audio-master-val">85%</span>
+          </div>
+          <input id="audio-master-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="85" />
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong>背景音樂 (BGM)</strong>
+            <span id="audio-bgm-val">75%</span>
+          </div>
+          <input id="audio-bgm-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="75" />
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong>戰鬥與介面音效 (SFX)</strong>
+            <span id="audio-sfx-val">85%</span>
+          </div>
+          <input id="audio-sfx-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="85" />
+        </div>
+        <div class="audio-test-row">
+          <button id="btn-test-sfx" class="btn-camp-eq">🔔 試聽招式音效</button>
+        </div>
+        <div class="jukebox-title">🎼 原聲帶即時試聽（點擊切換曲目）</div>
+        <div id="jukebox-list" class="jukebox-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Art Gallery Modal (美術畫展・概念圖與 HD-2D 立繪鑑賞) -->
+  <div id="gallery-modal" class="modal-backdrop hidden">
+    <div class="modal-card camp-modal-card sheet-anim">
+      <div class="modal-header">
+        <h3>🖼 美術畫展・設定集鑑賞</h3>
+        <button id="btn-close-gallery" class="btn-small">關閉 ✕</button>
+      </div>
+      <div class="gallery-stage">
+        <img id="gallery-main-img" class="gallery-main-img" alt="美術設定圖" />
+        <div class="gallery-caption">
+          <strong id="gallery-title">蝕光紀元・主視覺封面</strong>
+          <span id="gallery-desc">雙日交蝕下的聖光與暗影世界觀概念主圖</span>
+        </div>
+      </div>
+      <div id="gallery-thumbs" class="gallery-thumbs"></div>
+    </div>
+  </div>
+
   <!-- Unit Full Stats Modal (opens only when tapping the mini unit card) -->
   <div id="stats-modal" class="modal-backdrop hidden">
-    <div class="modal-card">
+    <div class="modal-card sheet-anim">
       <div class="modal-header">
         <h3 id="stats-modal-title">角色詳細資訊</h3>
         <button id="btn-close-stats" class="btn-small">關閉 ✕</button>
@@ -134,7 +363,7 @@
 
   <!-- Equipment Quick-Swap Modal -->
   <div id="equip-modal" class="modal-backdrop hidden">
-    <div class="modal-card">
+    <div class="modal-card sheet-anim">
       <div class="modal-header">
         <h3 id="equip-modal-title">⚔ 點擊即時替換裝備</h3>
         <button id="btn-close-equip" class="btn-small">關閉 ✕</button>
@@ -145,7 +374,7 @@
 
   <!-- Mobile Camp / Pre-Battle Prep & Tier-2 Promotion Modal -->
   <div id="camp-modal" class="modal-backdrop hidden">
-    <div class="modal-card camp-modal-card">
+    <div class="modal-card camp-modal-card sheet-anim">
       <div class="modal-header">
         <div class="camp-title-wrap">
           <h3>🏕 營地整備與轉職</h3>
@@ -183,6 +412,7 @@
     <div id="banner-actions" class="banner-actions hidden">
       <button id="btn-next-stage" class="btn-primary hidden">▶ 進入下一戰</button>
       <button id="btn-banner-camp" class="btn-secondary">🏕 營地整備／轉職</button>
+      <button id="btn-banner-save" class="btn-secondary">💾 保存進度</button>
       <button id="btn-restart-battle" class="btn-secondary">🔄 重玩本關</button>
     </div>
   </div>

@@ -61,6 +61,15 @@ const SYNTH_TRACKS = {
   }
 };
 
+export const BGM_CATALOG = [
+  { id: "bgm_title_eclipse", name: "蝕光序曲（封面主題曲）" },
+  { id: "bgm_battle_skirmish", name: "邊境哨站・序戰" },
+  { id: "bgm_battle_bridge", name: "曙光橋的蝕影" },
+  { id: "bgm_boss_kelvin", name: "黑曜騎士・宿命決戰" },
+  { id: "bgm_victory_fanfare", name: "破曉凱歌（勝利）" },
+  { id: "bgm_defeat_requiem", name: "黃昏安魂曲（敗北）" }
+];
+
 export class EclipseAudioManager {
   constructor() {
     this.ctx = null;
@@ -70,11 +79,53 @@ export class EclipseAudioManager {
     this.muted = false;
     this.unlocked = false;
 
+    this.masterVolume = 0.85;
+    this.bgmVolume = 0.75;
+    this.sfxVolume = 0.85;
+
     this.currentBgmId = "";
     this.bgmTimer = null;
     this.bgmStep = 0;
     this.fileAudioEl = null;
     this.fileAvailability = new Map();
+  }
+
+  _applyGains() {
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.masterVolume * 0.85, now, 0.03);
+    }
+    if (this.bgmGain && this.ctx) {
+      this.bgmGain.gain.setTargetAtTime(this.bgmVolume * 0.34, now, 0.03);
+    }
+    if (this.sfxGain && this.ctx) {
+      this.sfxGain.gain.setTargetAtTime(this.sfxVolume * 0.68, now, 0.03);
+    }
+    if (this.fileAudioEl) {
+      this.fileAudioEl.muted = this.muted;
+      this.fileAudioEl.volume = Math.max(0, Math.min(1, this.masterVolume * this.bgmVolume * 0.75));
+    }
+  }
+
+  setMasterVolume(v) {
+    this.masterVolume = Math.max(0, Math.min(1, Number(v)));
+    this._applyGains();
+  }
+
+  setBgmVolume(v) {
+    this.bgmVolume = Math.max(0, Math.min(1, Number(v)));
+    this._applyGains();
+  }
+
+  setSfxVolume(v) {
+    this.sfxVolume = Math.max(0, Math.min(1, Number(v)));
+    this._applyGains();
+  }
+
+  setMuted(flag) {
+    this.muted = Boolean(flag);
+    this._applyGains();
+    return this.muted;
   }
 
   unlock() {
@@ -83,16 +134,14 @@ export class EclipseAudioManager {
       if (!AC) return;
       this.ctx = new AC();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.muted ? 0 : 0.72;
       this.masterGain.connect(this.ctx.destination);
 
       this.bgmGain = this.ctx.createGain();
-      this.bgmGain.gain.value = 0.24;
       this.bgmGain.connect(this.masterGain);
 
       this.sfxGain = this.ctx.createGain();
-      this.sfxGain.gain.value = 0.55;
       this.sfxGain.connect(this.masterGain);
+      this._applyGains();
     }
     if (this.ctx.state === "suspended") {
       this.ctx.resume().catch(() => {});
@@ -104,14 +153,7 @@ export class EclipseAudioManager {
   }
 
   toggleMute() {
-    this.muted = !this.muted;
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.04);
-    }
-    if (this.fileAudioEl) {
-      this.fileAudioEl.muted = this.muted;
-    }
-    return this.muted;
+    return this.setMuted(!this.muted);
   }
 
   async _checkAssetExists(url) {
@@ -141,7 +183,7 @@ export class EclipseAudioManager {
       if (this.currentBgmId !== trackId) return;
       const el = new Audio(fileUrl);
       el.loop = trackId !== "bgm_defeat_requiem";
-      el.volume = 0.45;
+      el.volume = Math.max(0, Math.min(1, this.masterVolume * this.bgmVolume * 0.75));
       el.muted = this.muted;
       el.play().catch(() => {});
       this.fileAudioEl = el;

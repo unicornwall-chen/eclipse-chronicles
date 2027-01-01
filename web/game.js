@@ -1,6 +1,11 @@
 import * as THREE from "three";
-import { EclipseAudioManager } from "./audio.js";
+import { EclipseAudioManager, BGM_CATALOG } from "./audio.js";
 import { EclipseVFXEngine } from "./vfx.js";
+import {
+  TitleCoverFX, GFX_PRESETS, GALLERY_ITEMS,
+  loadSettings, saveSettings, loadAllSaves, writeSaveSlot,
+  deleteSaveSlot, getLatestSaveEntry, formatSaveTime
+} from "./menus.js";
 
 const TILE_SIZE = 1.0;
 const ELEV_STEP = 0.45;
@@ -37,6 +42,13 @@ class EclipseMobileGame {
   constructor() {
     this.audio = new EclipseAudioManager();
     this.vfx = null;
+    this.titleFx = null;
+    this.settings = loadSettings();
+    this.titleMenuOpen = false;
+    this.galleryIndex = 0;
+    this.toastTimer = null;
+    this.savedFog = null;
+
     this.shakeStrength = 0;
     this.stages = [];
     this.classes = {};
@@ -60,7 +72,7 @@ class EclipseMobileGame {
     }
     this.promotionSeals = 2;
     this.triggeredEvents = new Set();
-    this.equipContext = null; // { unit, progressEntry, fromCamp }
+    this.equipContext = null;
 
     this.scene = null;
     this.camera = null;
@@ -138,11 +150,15 @@ class EclipseMobileGame {
     this.equipment = equipment;
     this.dialogueData = dialogueData;
 
+    this.titleFx = new TitleCoverFX(document.getElementById("title-fx-canvas"));
     this.setupThree();
     this.renderStageSelectors();
     this.bindUI();
     this.bindTouchGestures();
-    await this.loadStageDataOnly(this.stages[0]?.id || "ch00_border_skirmish");
+    this.applySettings(false);
+    this.refreshContinueButton();
+    await this.loadStageDataOnly("ch01_dawn_bridge");
+    this.applySettings(false);
     this.animate();
   }
 
@@ -155,8 +171,8 @@ class EclipseMobileGame {
     this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 140);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.settings.pixelRatio || 1.5));
+    this.renderer.shadowMap.enabled = Boolean(this.settings.shadows);
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
 
@@ -165,7 +181,7 @@ class EclipseMobileGame {
 
     this.sunLight = new THREE.DirectionalLight(0xffe0a3, 1.5);
     this.sunLight.position.set(-12, 20, 14);
-    this.sunLight.castShadow = true;
+    this.sunLight.castShadow = Boolean(this.settings.shadows);
     this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.left = -22;
     this.sunLight.shadow.camera.right = 22;
@@ -183,7 +199,9 @@ class EclipseMobileGame {
     this.scene.add(this.aoePreviewGroup);
 
     this.vfx = new EclipseVFXEngine(this.scene, this.texLoader, (amt) => {
-      this.shakeStrength = Math.max(this.shakeStrength, amt);
+      if (this.settings.shake) {
+        this.shakeStrength = Math.max(this.shakeStrength, amt);
+      }
     });
 
     // 3D Tap Cursor (glowing frame + bobbing downward arrow)
@@ -463,7 +481,10 @@ class EclipseMobileGame {
       depthWrite: false
     });
     this.ambientParticles = new THREE.Points(pGeo, pMat);
+    this.ambientParticles.visible = Boolean(this.settings.particles);
     this.backdropGroup.add(this.ambientParticles);
+    this.savedFog = this.scene.fog;
+    if (!this.settings.particles) this.scene.fog = null;
   }
 
   buildMap() {
@@ -740,7 +761,588 @@ class EclipseMobileGame {
     unit.hpTex.needsUpdate = true;
   }
 
+  showToast(msg) {
+    const el = document.getElementById("toast-msg");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => el.classList.add("hidden"), 1800);
+  }
+
+  openTitleMenu() {
+    this.audio.unlock();
+    this.audio.playSfx("ui_confirm");
+    if (!this.audio.currentBgmId || this.mode === "TITLE") {
+      this.audio.playBgm("bgm_title_eclipse");
+    }
+    this.titleMenuOpen = true;
+    const screen = document.getElementById("title-screen");
+    screen.classList.add("menu-open");
+    document.getElementById("cover-tap-prompt").classList.add("hidden");
+    document.getElementById("animated-main-menu").classList.remove("hidden");
+    const toggleBtn = document.getElementById("btn-title-toggle-menu");
+    toggleBtn.classList.remove("hidden");
+    toggleBtn.textContent = "👁 純賞封面";
+    this.refreshContinueButton();
+  }
+
+  toggleTitleCoverOnly() {
+    this.audio.playSfx("ui_tap_tile");
+    this.titleMenuOpen = !this.titleMenuOpen;
+    const screen = document.getElementById("title-screen");
+    screen.classList.toggle("menu-open", this.titleMenuOpen);
+    document.getElementById("animated-main-menu").classList.toggle("hidden", !this.titleMenuOpen);
+    document.getElementById("cover-tap-prompt").classList.toggle("hidden", this.titleMenuOpen);
+    document.getElementById("btn-title-toggle-menu").textContent = this.titleMenuOpen ? "👁 純賞封面" : "☰ 顯示選單";
+  }
+
+  returnToTitle() {
+    this.audio.playSfx("ui_cancel");
+    this.mode = "TITLE";
+    this.battleEnded = false;
+    this.clearHighlights();
+    this.selectUnit(null);
+    ["top-bar", "cam-controls", "mini-unit-card", "cmd-box", "skill-popover", "phase-banner",
+      "system-modal", "stage-modal", "save-modal", "graphics-modal", "audio-modal", "gallery-modal", "camp-modal"
+    ].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+    const screen = document.getElementById("title-screen");
+    screen.classList.remove("hidden");
+    this.titleFx?.setActive(true);
+    this.openTitleMenu();
+    this.audio.playBgm("bgm_title_eclipse");
+  }
+
+  refreshContinueButton() {
+    const latest = getLatestSaveEntry();
+    const btn = document.getElementById("btn-menu-continue");
+    const meta = document.getElementById("continue-meta");
+    if (!btn || !meta) return;
+    if (latest) {
+      const s = latest.snapshot;
+      const slotLabel = latest.slotKey === "auto" ? "自動存檔" : `存檔槽 ${latest.slotKey.replace("slot_", "")}`;
+      meta.textContent = `${slotLabel} · ${s.stageTitle || s.stageId} · 第 ${s.turnNumber || 1} 回合（${formatSaveTime(s.savedAtMs)}）`;
+      btn.classList.remove("hidden");
+      btn.dataset.slotKey = latest.slotKey;
+    } else {
+      btn.classList.add("hidden");
+    }
+  }
+
+  toggleMuteSynced() {
+    this.audio.unlock();
+    const muted = this.audio.toggleMute();
+    this.settings.muted = muted;
+    saveSettings(this.settings);
+    this.syncAudioUI();
+    return muted;
+  }
+
+  applySettings(persist = true) {
+    const s = this.settings;
+    if (this.renderer) {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, s.pixelRatio || 1.5));
+      this.renderer.shadowMap.enabled = Boolean(s.shadows);
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (this.sunLight) {
+      this.sunLight.castShadow = Boolean(s.shadows);
+    }
+    if (this.ambientParticles) {
+      this.ambientParticles.visible = Boolean(s.particles);
+    }
+    if (this.scene) {
+      this.scene.fog = s.particles ? (this.savedFog || this.scene.fog) : null;
+    }
+    if (this.titleFx) {
+      this.titleFx.setEnabled(Boolean(s.coverAnim));
+    }
+    this.audio.setMasterVolume(s.masterVolume);
+    this.audio.setBgmVolume(s.bgmVolume);
+    this.audio.setSfxVolume(s.sfxVolume);
+    this.audio.setMuted(Boolean(s.muted));
+
+    this.syncGraphicsUI();
+    this.syncAudioUI();
+    if (persist) saveSettings(s);
+  }
+
+  syncGraphicsUI() {
+    const s = this.settings;
+    document.querySelectorAll("#gfx-preset-group .preset-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.preset === s.preset);
+    });
+    const dprSlider = document.getElementById("gfx-dpr-slider");
+    const dprVal = document.getElementById("gfx-dpr-val");
+    if (dprSlider) dprSlider.value = String(s.pixelRatio);
+    if (dprVal) dprVal.textContent = `目前：${Number(s.pixelRatio).toFixed(2).replace(/\.00$/, ".0")}x`;
+    const elShadows = document.getElementById("gfx-shadows");
+    const elParticles = document.getElementById("gfx-particles");
+    const elShake = document.getElementById("gfx-shake");
+    const elCover = document.getElementById("gfx-cover-anim");
+    if (elShadows) elShadows.checked = Boolean(s.shadows);
+    if (elParticles) elParticles.checked = Boolean(s.particles);
+    if (elShake) elShake.checked = Boolean(s.shake);
+    if (elCover) elCover.checked = Boolean(s.coverAnim);
+  }
+
+  syncAudioUI() {
+    const s = this.settings;
+    const ico = s.muted ? "🔇" : "🔊";
+    const m1 = document.getElementById("btn-mute");
+    const m2 = document.getElementById("btn-title-mute");
+    if (m1) m1.textContent = ico;
+    if (m2) m2.textContent = ico;
+
+    const muteSw = document.getElementById("audio-mute-toggle");
+    if (muteSw) muteSw.checked = Boolean(s.muted);
+
+    const setRange = (sliderId, valId, ratio) => {
+      const pct = Math.round(ratio * 100);
+      const sl = document.getElementById(sliderId);
+      const vl = document.getElementById(valId);
+      if (sl) sl.value = String(pct);
+      if (vl) vl.textContent = `${pct}%`;
+    };
+    setRange("audio-master-slider", "audio-master-val", s.masterVolume);
+    setRange("audio-bgm-slider", "audio-bgm-val", s.bgmVolume);
+    setRange("audio-sfx-slider", "audio-sfx-val", s.sfxVolume);
+    this.renderJukebox();
+  }
+
+  renderJukebox() {
+    const root = document.getElementById("jukebox-list");
+    if (!root) return;
+    root.innerHTML = "";
+    for (const track of BGM_CATALOG) {
+      const btn = document.createElement("button");
+      const playing = this.audio.currentBgmId === track.id;
+      btn.className = `jukebox-btn ${playing ? "playing" : ""}`;
+      btn.textContent = `${playing ? "▶ " : "♪ "}${track.name}`;
+      btn.onclick = () => {
+        this.audio.unlock();
+        if (this.settings.muted) {
+          this.settings.muted = false;
+          this.applySettings(true);
+        }
+        this.audio.playBgm(track.id);
+        this.renderJukebox();
+        this.showToast(`🎵 正在試聽：${track.name}`);
+      };
+      root.appendChild(btn);
+    }
+  }
+
+  buildSaveSnapshot() {
+    for (const u of this.units) {
+      if (u.team === "player") this.saveUnitProgress(u);
+    }
+    const stageMeta = this.stages.find((st) => st.id === this.currentStageId);
+    const inBattle = this.mode !== "TITLE" && !this.battleEnded && this.units.length > 0;
+    const partyArr = Array.from(this.partyProgress.values()).map((p) => ({
+      ...p,
+      equipment: { ...p.equipment }
+    }));
+    const tier2Count = partyArr.filter((p) => (this.classes[p.class_id]?.tier || 1) >= 2).length;
+    const maxLvl = partyArr.reduce((acc, p) => Math.max(acc, p.level || 1), 1);
+
+    return {
+      version: 1,
+      savedAtMs: Date.now(),
+      inBattle,
+      stageId: this.currentStageId,
+      stageTitle: stageMeta?.title || this.mapData?.title || this.currentStageId,
+      turnNumber: inBattle ? this.turnNumber : 1,
+      promotionSeals: this.promotionSeals,
+      tier2Count,
+      maxLvl,
+      triggeredEvents: Array.from(this.triggeredEvents),
+      partyProgress: partyArr,
+      units: inBattle
+        ? this.units.map((u) => ({
+            unit_id: u.unit_id,
+            team: u.team,
+            gx: u.gx,
+            gy: u.gy,
+            hp: u.hp,
+            mp: u.mp,
+            level: u.level,
+            exp: u.exp || 0,
+            class_id: u.class_id,
+            equipment: { ...u.equipment },
+            tempBuffs: { ...u.tempBuffs },
+            alive: u.alive,
+            hasMoved: u.hasMoved,
+            hasActed: u.hasActed,
+            facingDir: [u.facingDir.x, u.facingDir.z]
+          }))
+        : null
+    };
+  }
+
+  saveToSlot(slotKey, silent = false) {
+    const snap = this.buildSaveSnapshot();
+    const ok = writeSaveSlot(slotKey, snap);
+    this.refreshContinueButton();
+    if (!silent) {
+      this.audio.playSfx("ui_confirm");
+      const label = slotKey === "auto" ? "自動存檔" : `存檔槽 ${slotKey.replace("slot_", "")}`;
+      this.showToast(ok ? `💾 已保存至「${label}」` : "⚠ 儲存失敗（瀏覽器限制）");
+      this.renderSaveModal();
+    }
+  }
+
+  async loadFromSlot(slotKey) {
+    const all = loadAllSaves();
+    const snap = all[slotKey];
+    if (!snap) return;
+
+    this.audio.unlock();
+    this.audio.playSfx("ui_confirm");
+    ["title-screen", "stage-modal", "system-modal", "save-modal", "camp-modal", "phase-banner"]
+      .forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+    this.titleFx?.setActive(false);
+
+    // Restore persistent party progression & seals
+    this.promotionSeals = typeof snap.promotionSeals === "number" ? snap.promotionSeals : 2;
+    if (Array.isArray(snap.partyProgress)) {
+      this.partyProgress.clear();
+      for (const p of snap.partyProgress) {
+        this.partyProgress.set(p.unit_id, { ...p, equipment: { ...(p.equipment || {}) } });
+      }
+    }
+
+    if (!snap.inBattle || !Array.isArray(snap.units)) {
+      await this.startStage(snap.stageId || "ch00_border_skirmish");
+      this.showToast("📂 已讀取隊伍進度並進入關卡");
+      return;
+    }
+
+    // Restore mid-battle tactical snapshot verbatim!
+    this.mode = "BUSY";
+    this.battleEnded = false;
+    this.turnNumber = snap.turnNumber || 1;
+    this.isPlayerPhase = true;
+    this.triggeredEvents = new Set(snap.triggeredEvents || []);
+
+    document.getElementById("top-bar").classList.remove("hidden");
+    document.getElementById("cam-controls").classList.remove("hidden");
+    document.getElementById("mini-unit-card").classList.remove("hidden");
+
+    await this.loadStageDataOnly(snap.stageId || "ch00_border_skirmish");
+    document.getElementById("stage-select").value = this.currentStageId;
+
+    const savedById = new Map(snap.units.map((su) => [`${su.team}:${su.unit_id}`, su]));
+    for (const u of this.units) {
+      const su = savedById.get(`${u.team}:${u.unit_id}`);
+      if (!su) continue;
+      const cls = this.classes[su.class_id] || this.classes[u.class_id];
+      if (cls) {
+        u.class_id = cls.id;
+        u.tier = cls.tier || 1;
+        u.classNameZh = cls.name;
+        u.element = cls.element;
+        u.baseStats = { ...cls.base_stats, move: cls.move, jump: cls.jump, attack_range: cls.attack_range };
+        u.skills = [...cls.skills];
+      }
+      u.level = su.level || u.level;
+      u.exp = su.exp || 0;
+      u.equipment = { ...(su.equipment || u.equipment) };
+      u.tempBuffs = { ...(su.tempBuffs || {}) };
+      u.gx = su.gx;
+      u.gy = su.gy;
+      const tile = this.tileMap.get(keyOf(u.gx, u.gy));
+      if (tile) u.group.position.copy(tile.worldPos);
+      u.hp = Math.min(this.getStat(u, "hp"), Math.max(0, su.hp));
+      u.mp = Math.min(this.getStat(u, "mp"), Math.max(0, su.mp));
+      u.alive = Boolean(su.alive) && u.hp > 0;
+      u.group.visible = u.alive;
+      u.hasMoved = Boolean(su.hasMoved);
+      u.hasActed = Boolean(su.hasActed);
+      u.spriteMat.color.setHex(u.hasActed ? 0x8c8ca6 : 0xffffff);
+      if (u.team === "player" && u.ring?.material) {
+        u.ring.material.color.setHex(u.tier >= 2 ? 0xffe46b : 0x45b8ff);
+      }
+      if (Array.isArray(su.facingDir) && su.facingDir.length === 2) {
+        this.setUnitFacing(u, su.facingDir[0], su.facingDir[1]);
+      }
+      this.redrawHpBar(u);
+    }
+
+    const bgmMap = {
+      ch00_border_skirmish: "bgm_battle_skirmish",
+      ch01_dawn_bridge: "bgm_battle_bridge",
+      ch01_fortress_siege: "bgm_boss_kelvin"
+    };
+    this.audio.playBgm(bgmMap[this.currentStageId] || "bgm_battle_bridge");
+    this.updateHeader();
+    this.renderAllyRoster();
+    this.mode = "IDLE";
+
+    const firstReady = this.units.find((u) => u.alive && u.team === "player" && !u.hasActed)
+      || this.units.find((u) => u.alive && u.team === "player");
+    if (firstReady) {
+      this.focusCameraOn(firstReady.gx, firstReady.gy);
+      this.selectUnit(firstReady, !firstReady.hasMoved);
+    }
+    this.showToast(`📂 已讀取進度：${snap.stageTitle}（T${this.turnNumber}）`);
+  }
+
+  openSaveModal() {
+    this.renderSaveModal();
+    document.getElementById("save-modal").classList.remove("hidden");
+  }
+
+  renderSaveModal() {
+    const root = document.getElementById("save-slots-list");
+    if (!root) return;
+    const all = loadAllSaves();
+    root.innerHTML = "";
+
+    const slots = [
+      { key: "auto", label: "⚡ 自動存檔（每回合自動更新）", canManualSave: false },
+      { key: "slot_1", label: "💾 存檔槽 1", canManualSave: true },
+      { key: "slot_2", label: "💾 存檔槽 2", canManualSave: true },
+      { key: "slot_3", label: "💾 存檔槽 3", canManualSave: true }
+    ];
+
+    for (const sl of slots) {
+      const snap = all[sl.key];
+      const card = document.createElement("div");
+      card.className = `save-slot-card ${sl.key === "auto" ? "auto-slot" : ""}`;
+      const infoHtml = snap
+        ? `<div class="save-slot-info">${snap.stageTitle} · ${snap.inBattle ? `戰鬥中 第 ${snap.turnNumber} 回合` : "營地整備進度"}<br/>最高 Lv.${snap.maxLvl || 1}｜二轉 ${snap.tier2Count || 0} 人｜聖印 ×${snap.promotionSeals ?? 2}</div>`
+        : `<div class="save-slot-empty">尚無存檔資料</div>`;
+
+      card.innerHTML = `
+        <div class="save-slot-head">
+          <span class="save-slot-title">${sl.label}</span>
+          <span class="save-slot-time">${snap ? formatSaveTime(snap.savedAtMs) : "—"}</span>
+        </div>
+        ${infoHtml}
+        <div class="save-slot-actions">
+          ${sl.canManualSave ? `<button class="btn-slot-save">💾 儲存至此</button>` : ""}
+          <button class="btn-slot-load" ${snap ? "" : "disabled"}>📂 讀取進度</button>
+          <button class="btn-slot-del" ${snap ? "" : "disabled"} title="刪除存檔">🗑</button>
+        </div>
+      `;
+
+      const saveBtn = card.querySelector(".btn-slot-save");
+      if (saveBtn) saveBtn.onclick = () => this.saveToSlot(sl.key);
+      const loadBtn = card.querySelector(".btn-slot-load");
+      if (snap) loadBtn.onclick = () => this.loadFromSlot(sl.key);
+      const delBtn = card.querySelector(".btn-slot-del");
+      if (snap) {
+        delBtn.onclick = () => {
+          this.audio.playSfx("ui_cancel");
+          deleteSaveSlot(sl.key);
+          this.refreshContinueButton();
+          this.renderSaveModal();
+          this.showToast("🗑 已清除存檔槽");
+        };
+      }
+      root.appendChild(card);
+    }
+  }
+
+  openGalleryModal() {
+    this.renderGallery();
+    document.getElementById("gallery-modal").classList.remove("hidden");
+  }
+
+  renderGallery() {
+    const item = GALLERY_ITEMS[this.galleryIndex] || GALLERY_ITEMS[0];
+    const mainImg = document.getElementById("gallery-main-img");
+    mainImg.src = item.src;
+    mainImg.classList.toggle("pixel-art", Boolean(item.pixel));
+    document.getElementById("gallery-title").textContent = item.title;
+    document.getElementById("gallery-desc").textContent = item.desc;
+
+    const thumbs = document.getElementById("gallery-thumbs");
+    thumbs.innerHTML = "";
+    GALLERY_ITEMS.forEach((g, idx) => {
+      const btn = document.createElement("button");
+      btn.className = `gallery-thumb ${idx === this.galleryIndex ? "active" : ""}`;
+      btn.innerHTML = `<img src="${g.src}" class="${g.pixel ? "pixel-art" : ""}" alt="${g.title}" />`;
+      btn.onclick = () => {
+        this.audio.playSfx("ui_tap_tile");
+        this.galleryIndex = idx;
+        this.renderGallery();
+      };
+      thumbs.appendChild(btn);
+    });
+  }
+
   bindUI() {
+    // Animated Cover & Animated Main Menu interactions
+    document.getElementById("title-screen").onclick = (e) => {
+      if (!this.titleMenuOpen && !e.target.closest("button")) {
+        this.openTitleMenu();
+      }
+    };
+    document.getElementById("cover-tap-prompt").onclick = (e) => {
+      e.stopPropagation();
+      this.openTitleMenu();
+    };
+    document.getElementById("btn-title-toggle-menu").onclick = (e) => {
+      e.stopPropagation();
+      this.toggleTitleCoverOnly();
+    };
+    document.getElementById("btn-title-mute").onclick = (e) => {
+      e.stopPropagation();
+      this.toggleMuteSynced();
+    };
+    document.getElementById("btn-menu-continue").onclick = () => {
+      const slotKey = document.getElementById("btn-menu-continue").dataset.slotKey;
+      if (slotKey) this.loadFromSlot(slotKey);
+    };
+    document.getElementById("btn-menu-stages").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("stage-modal").classList.remove("hidden");
+    };
+    document.getElementById("btn-close-stages").onclick = () => {
+      this.audio.playSfx("ui_cancel");
+      document.getElementById("stage-modal").classList.add("hidden");
+    };
+    document.getElementById("btn-title-save").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      this.openSaveModal();
+    };
+    document.getElementById("btn-title-graphics").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      this.syncGraphicsUI();
+      document.getElementById("graphics-modal").classList.remove("hidden");
+    };
+    document.getElementById("btn-title-audio").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      this.syncAudioUI();
+      document.getElementById("audio-modal").classList.remove("hidden");
+    };
+    document.getElementById("btn-title-gallery").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      this.openGalleryModal();
+    };
+
+    // In-Battle System Pause Menu
+    document.getElementById("btn-sys-menu").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("skill-popover").classList.add("hidden");
+      document.getElementById("system-modal").classList.remove("hidden");
+    };
+    document.getElementById("btn-close-system").onclick = () => {
+      this.audio.playSfx("ui_cancel");
+      document.getElementById("system-modal").classList.add("hidden");
+    };
+    document.getElementById("btn-sys-save").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("system-modal").classList.add("hidden");
+      this.openSaveModal();
+    };
+    document.getElementById("btn-sys-graphics").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("system-modal").classList.add("hidden");
+      this.syncGraphicsUI();
+      document.getElementById("graphics-modal").classList.remove("hidden");
+    };
+    document.getElementById("btn-sys-audio").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("system-modal").classList.add("hidden");
+      this.syncAudioUI();
+      document.getElementById("audio-modal").classList.remove("hidden");
+    };
+    document.getElementById("btn-sys-gallery").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("system-modal").classList.add("hidden");
+      this.openGalleryModal();
+    };
+    document.getElementById("btn-sys-stages").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("system-modal").classList.add("hidden");
+      document.getElementById("stage-modal").classList.remove("hidden");
+    };
+    document.getElementById("btn-sys-title").onclick = () => this.returnToTitle();
+
+    // Save / Graphics / Audio / Gallery modal closes & controls
+    document.getElementById("btn-close-save").onclick = () => {
+      this.audio.playSfx("ui_cancel");
+      document.getElementById("save-modal").classList.add("hidden");
+    };
+    document.getElementById("btn-close-graphics").onclick = () => {
+      this.audio.playSfx("ui_cancel");
+      document.getElementById("graphics-modal").classList.add("hidden");
+    };
+    document.getElementById("btn-close-audio").onclick = () => {
+      this.audio.playSfx("ui_cancel");
+      document.getElementById("audio-modal").classList.add("hidden");
+    };
+    document.getElementById("btn-close-gallery").onclick = () => {
+      this.audio.playSfx("ui_cancel");
+      document.getElementById("gallery-modal").classList.add("hidden");
+    };
+
+    document.querySelectorAll("#gfx-preset-group .preset-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.dataset.preset;
+        if (!GFX_PRESETS[key]) return;
+        this.audio.playSfx("ui_confirm");
+        this.settings = { ...this.settings, preset: key, ...GFX_PRESETS[key] };
+        this.applySettings(true);
+        const zh = { low: "低畫質（省電）", medium: "中畫質（平衡）", high: "高畫質（極致 HD-2D）" };
+        this.showToast(`🎨 已切換為「${zh[key]}」`);
+      };
+    });
+    document.getElementById("gfx-dpr-slider").oninput = (e) => {
+      this.settings.pixelRatio = Number(e.target.value);
+      this.applySettings(true);
+    };
+    document.getElementById("gfx-shadows").onchange = (e) => {
+      this.settings.shadows = e.target.checked;
+      this.applySettings(true);
+    };
+    document.getElementById("gfx-particles").onchange = (e) => {
+      this.settings.particles = e.target.checked;
+      this.applySettings(true);
+    };
+    document.getElementById("gfx-shake").onchange = (e) => {
+      this.settings.shake = e.target.checked;
+      this.applySettings(true);
+    };
+    document.getElementById("gfx-cover-anim").onchange = (e) => {
+      this.settings.coverAnim = e.target.checked;
+      this.applySettings(true);
+    };
+
+    document.getElementById("audio-mute-toggle").onchange = (e) => {
+      this.audio.unlock();
+      this.settings.muted = e.target.checked;
+      this.applySettings(true);
+    };
+    document.getElementById("audio-master-slider").oninput = (e) => {
+      this.audio.unlock();
+      this.settings.masterVolume = Number(e.target.value) / 100;
+      this.applySettings(true);
+    };
+    document.getElementById("audio-bgm-slider").oninput = (e) => {
+      this.audio.unlock();
+      this.settings.bgmVolume = Number(e.target.value) / 100;
+      this.applySettings(true);
+    };
+    document.getElementById("audio-sfx-slider").oninput = (e) => {
+      this.audio.unlock();
+      this.settings.sfxVolume = Number(e.target.value) / 100;
+      this.applySettings(true);
+    };
+    document.getElementById("btn-test-sfx").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("holy_slash");
+    };
+
     document.getElementById("stage-select").onchange = (e) => {
       this.audio.unlock();
       this.audio.playSfx("ui_confirm");
@@ -762,6 +1364,11 @@ class EclipseMobileGame {
       this.audio.playSfx("ui_tap_tile");
       this.openCampModal();
     };
+    document.getElementById("btn-banner-save").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      this.openSaveModal();
+    };
     document.getElementById("btn-close-camp").onclick = () => {
       this.audio.playSfx("ui_cancel");
       document.getElementById("camp-modal").classList.add("hidden");
@@ -772,11 +1379,7 @@ class EclipseMobileGame {
       const lines = this.dialogueData?.scenes?.ch01_camp_intermission || [];
       if (lines.length > 0) await this.playDialogue(lines);
     };
-    document.getElementById("btn-mute").onclick = () => {
-      this.audio.unlock();
-      const muted = this.audio.toggleMute();
-      document.getElementById("btn-mute").textContent = muted ? "🔇" : "🔊";
-    };
+    document.getElementById("btn-mute").onclick = () => this.toggleMuteSynced();
     document.getElementById("btn-end-turn").onclick = () => {
       if (this.isPlayerPhase && this.mode !== "BUSY" && !this.battleEnded) {
         this.audio.playSfx("ui_confirm");
@@ -975,9 +1578,9 @@ class EclipseMobileGame {
     this.turnNumber = 1;
     this.isPlayerPhase = true;
     this.triggeredEvents.clear();
-    document.getElementById("title-screen").classList.add("hidden");
-    document.getElementById("camp-modal").classList.add("hidden");
-    document.getElementById("phase-banner").classList.add("hidden");
+    this.titleFx?.setActive(false);
+    ["title-screen", "stage-modal", "system-modal", "save-modal", "camp-modal", "phase-banner"]
+      .forEach((id) => document.getElementById(id)?.classList.add("hidden"));
     document.getElementById("top-bar").classList.remove("hidden");
     document.getElementById("cam-controls").classList.remove("hidden");
     document.getElementById("mini-unit-card").classList.remove("hidden");
@@ -1006,6 +1609,7 @@ class EclipseMobileGame {
       this.focusCameraOn(firstAlly.gx, firstAlly.gy);
       this.selectUnit(firstAlly, true);
     }
+    this.saveToSlot("auto", true);
   }
 
   updateHeader() {
@@ -2006,6 +2610,7 @@ class EclipseMobileGame {
       this.focusCameraOn(firstReady.gx, firstReady.gy);
       this.selectUnit(firstReady, true);
     }
+    this.saveToSlot("auto", true);
   }
 
   async runEnemyAI(enemy) {
@@ -2060,6 +2665,7 @@ class EclipseMobileGame {
       for (const u of this.units) {
         if (u.team === "player") this.saveUnitProgress(u);
       }
+      this.saveToSlot("auto", true);
       this.updateHeader();
       this.audio.playBgm("bgm_victory_fanfare");
       const vicKey = this.currentStageId === "ch01_dawn_bridge" ? "victory" : `${this.currentStageId}_victory`;
@@ -2165,6 +2771,7 @@ class EclipseMobileGame {
 
     if (this.mode === "TITLE") {
       this.targetCamYaw += dt * 0.14;
+      this.titleFx?.update(dt);
     }
 
     this.camPivot.lerp(this.targetCamPivot, Math.min(1, dt * 10.0));
