@@ -113,7 +113,9 @@ class EclipseMobileGame {
     this.tileMap = new Map();
     this.tileMeshes = [];
     this.waterMeshes = [];
+    this.animatedProps = [];
     this.units = [];
+    this.hoverHit = null;
 
     this.mode = "TITLE"; // TITLE, IDLE, MOVE, ATTACK, SKILL, BUSY
     this.selectedUnit = null;
@@ -315,6 +317,7 @@ class EclipseMobileGame {
     this.tileMap.clear();
     this.tileMeshes = [];
     this.waterMeshes = [];
+    this.animatedProps = [];
     this.units = [];
     this.selectedUnit = null;
     this.selectedRing.visible = false;
@@ -465,27 +468,85 @@ class EclipseMobileGame {
       this.backdropGroup.add(duskSun);
     }
 
-    // 4. Misty Surrounding Valley / River Sea Floor below the diorama island
-    const baseColor = weather === "day" ? 0x3b6952 : weather === "eclipse" ? 0x160e26 : 0x1d2b44;
+    // 4. Misty Surrounding Valley Floor + Layered Atmospheric Mountain Ring (HD-2D Diorama Horizon)
+    const valleyCanvas = document.createElement("canvas");
+    valleyCanvas.width = 512;
+    valleyCanvas.height = 512;
+    const vctx = valleyCanvas.getContext("2d");
+    const vGrad = vctx.createRadialGradient(256, 256, 24, 256, 256, 256);
+    if (weather === "day") {
+      vGrad.addColorStop(0.0, "#46755e");
+      vGrad.addColorStop(0.55, "#315948");
+      vGrad.addColorStop(1.0, "#1c3832");
+    } else if (weather === "eclipse") {
+      vGrad.addColorStop(0.0, "#231438");
+      vGrad.addColorStop(0.55, "#150b24");
+      vGrad.addColorStop(1.0, "#0a0514");
+    } else {
+      vGrad.addColorStop(0.0, "#2b3856");
+      vGrad.addColorStop(0.55, "#1e2640");
+      vGrad.addColorStop(1.0, "#121528");
+    }
+    vctx.fillStyle = vGrad;
+    vctx.fillRect(0, 0, 512, 512);
+    // Subtle concentric mist/water contour rings
+    vctx.strokeStyle = weather === "day" ? "rgba(180,230,205,0.08)" : "rgba(210,180,255,0.07)";
+    vctx.lineWidth = 3;
+    for (let r = 46; r <= 240; r += 34) {
+      vctx.beginPath();
+      vctx.arc(256, 256, r, 0, Math.PI * 2);
+      vctx.stroke();
+    }
+    const valleyTex = new THREE.CanvasTexture(valleyCanvas);
+    valleyTex.colorSpace = THREE.SRGBColorSpace;
     const basePlane = new THREE.Mesh(
-      new THREE.CircleGeometry(56, 32),
-      new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.95 })
+      new THREE.CircleGeometry(58, 36),
+      new THREE.MeshStandardMaterial({ map: valleyTex, roughness: 0.92 })
     );
     basePlane.rotation.x = -Math.PI / 2;
-    basePlane.position.set(cx, -0.32, cz);
+    basePlane.position.set(cx, -0.34, cz);
     basePlane.receiveShadow = true;
     this.backdropGroup.add(basePlane);
 
-    // 5. Floating Atmospheric Light / Eclipse Motes
-    const pCount = 70;
+    // Distant sculpted low-poly mountain silhouettes & misty foothills around the island
+    const mtnColorFar = weather === "day" ? 0x3b6358 : weather === "eclipse" ? 0x1c1130 : 0x2a2444;
+    const mtnColorNear = weather === "day" ? 0x2d5044 : weather === "eclipse" ? 0x281742 : 0x37284f;
+    const mtnMatFar = new THREE.MeshStandardMaterial({ color: mtnColorFar, roughness: 0.96, flatShading: true });
+    const mtnMatNear = new THREE.MeshStandardMaterial({ color: mtnColorNear, roughness: 0.94, flatShading: true });
+    const ringRadius = Math.max(this.mapData.width, this.mapData.height) * 0.72 + 12;
+    for (let i = 0; i < 18; i++) {
+      const ang = (i / 18) * Math.PI * 2 + (i % 2) * 0.14;
+      const dist = ringRadius + (i % 3) * 4.5;
+      const h = 4.2 + ((i * 7) % 5) * 1.45;
+      const rad = 3.2 + (i % 3) * 1.4;
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 5 + (i % 3)), i % 2 === 0 ? mtnMatFar : mtnMatNear);
+      peak.position.set(cx + Math.cos(ang) * dist, h * 0.5 - 0.6, cz + Math.sin(ang) * dist);
+      peak.rotation.y = i * 0.9;
+      this.backdropGroup.add(peak);
+    }
+
+    // 5. Soft Luminous Bokeh Atmospheric Fireflies / Eclipse Embers
+    const moteCanvas = document.createElement("canvas");
+    moteCanvas.width = 32;
+    moteCanvas.height = 32;
+    const mctx = moteCanvas.getContext("2d");
+    const mGrad = mctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+    mGrad.addColorStop(0.0, "rgba(255,255,255,1)");
+    mGrad.addColorStop(0.4, "rgba(255,255,255,0.65)");
+    mGrad.addColorStop(1.0, "rgba(255,255,255,0)");
+    mctx.fillStyle = mGrad;
+    mctx.fillRect(0, 0, 32, 32);
+    const moteTex = new THREE.CanvasTexture(moteCanvas);
+
+    const pCount = 85;
     const positions = new Float32Array(pCount * 3);
     const colors = new Float32Array(pCount * 3);
-    const cGold = new THREE.Color(0xffe484);
-    const cViolet = new THREE.Color(0xc25cff);
-    const cMint = new THREE.Color(0xc8ffbe);
+    const cGold = new THREE.Color(0xffe694);
+    const cViolet = new THREE.Color(0xd07cff);
+    const cMint = new THREE.Color(0xd8ffd2);
     for (let i = 0; i < pCount; i++) {
       positions[i * 3] = cx + (Math.random() - 0.5) * (this.mapData.width + 8);
-      positions[i * 3 + 1] = 0.6 + Math.random() * 5.2;
+      positions[i * 3 + 1] = 0.5 + Math.random() * 5.2;
       positions[i * 3 + 2] = cz + (Math.random() - 0.5) * (this.mapData.height + 8);
       const col = weather === "day" ? (i % 2 ? cGold : cMint) : (i % 2 ? cGold : cViolet);
       colors[i * 3] = col.r;
@@ -496,10 +557,12 @@ class EclipseMobileGame {
     pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     pGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     const pMat = new THREE.PointsMaterial({
-      size: 0.14,
+      size: 0.24,
+      map: moteTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
       depthWrite: false
     });
     this.ambientParticles = new THREE.Points(pGeo, pMat);
@@ -516,6 +579,10 @@ class EclipseMobileGame {
     const isFortress = this.mapData.weather === "eclipse";
     const cliffTex = this.loadPixelTex(isFortress ? "./assets/textures/tile_fortress_wall.png?v=px4" : "./assets/textures/tile_cliff.png?v=px4");
     const cliffMat = new THREE.MeshStandardMaterial({ map: cliffTex, roughness: 0.92 });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: isFortress ? 0x5c5374 : 0x597351,
+      roughness: 0.88
+    });
 
     const getTopMat = (tType) => {
       if (matCache.has(tType)) return matCache.get(tType);
@@ -524,13 +591,14 @@ class EclipseMobileGame {
       const isWater = tType === "water";
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: isWater ? 0.22 : 0.86,
+        roughness: isWater ? 0.16 : 0.84,
+        metalness: isWater ? 0.25 : 0.04,
         transparent: isWater,
-        opacity: isWater ? 0.88 : 1.0,
-        emissive: tType === "light_altar" ? new THREE.Color(0x755916) :
-                  tType === "dark_rift" ? new THREE.Color(0x521274) :
-                  isWater ? new THREE.Color(0x0d324d) : new THREE.Color(0x000000),
-        emissiveIntensity: 0.9
+        opacity: isWater ? 0.86 : 1.0,
+        emissive: tType === "light_altar" ? new THREE.Color(0x8c6818) :
+                  tType === "dark_rift" ? new THREE.Color(0x5c1488) :
+                  isWater ? new THREE.Color(0x0f3b5c) : new THREE.Color(0x000000),
+        emissiveIntensity: 0.95
       });
       matCache.set(tType, mat);
       return mat;
@@ -547,7 +615,7 @@ class EclipseMobileGame {
         const topY = isWater ? 0.22 : elev * ELEV_STEP + 0.45;
         const blockH = Math.max(0.35, topY + 0.6);
 
-        const geo = new THREE.BoxGeometry(TILE_SIZE * 0.99, blockH, TILE_SIZE * 0.99);
+        const geo = new THREE.BoxGeometry(TILE_SIZE * 0.992, blockH, TILE_SIZE * 0.992);
         const topMat = getTopMat(terrain);
         const mats = [cliffMat, cliffMat, topMat, cliffMat, cliffMat, cliffMat];
         const mesh = new THREE.Mesh(geo, mats);
@@ -559,10 +627,18 @@ class EclipseMobileGame {
         this.tileMeshes.push(mesh);
         if (isWater) this.waterMeshes.push(mesh);
 
+        // Subtle beveled top-edge moss/stone trim on elevated cliffs for crisp HD-2D diorama relief
+        if (!isWater && elev >= 2 && (terrain === "grass" || terrain === "forest" || terrain === "ruins" || terrain === "stone")) {
+          const lip = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 1.015, 0.055, TILE_SIZE * 1.015), trimMat);
+          lip.position.set(x * TILE_SIZE, topY - 0.025, y * TILE_SIZE);
+          lip.receiveShadow = true;
+          this.worldGroup.add(lip);
+        }
+
         // High-visibility tile highlight
         const hiGroup = new THREE.Group();
         hiGroup.position.set(x * TILE_SIZE, topY + 0.028, y * TILE_SIZE);
-        const hiMat = new THREE.MeshBasicMaterial({ color: 0x2ea3ff, transparent: true, opacity: 0.5, depthWrite: false });
+        const hiMat = new THREE.MeshBasicMaterial({ color: 0x2ea3ff, transparent: true, opacity: 0.46, depthWrite: false });
         const hiQuad = new THREE.Mesh(new THREE.PlaneGeometry(TILE_SIZE * 0.9, TILE_SIZE * 0.9), hiMat);
         hiQuad.rotation.x = -Math.PI / 2;
         hiGroup.add(hiQuad);
@@ -585,33 +661,179 @@ class EclipseMobileGame {
   }
 
   spawnProp(terrain, pos, gx, gy) {
-    const makePixelProp = (filename, sx, sy, ox, oz) => {
-      const tex = this.loadPixelTex(`./assets/props/${filename}?v=px4`);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.1 }));
-      sp.scale.set(sx, sy, 1);
-      sp.position.set(pos.x + ox, pos.y + sy * 0.48, pos.z + oz);
-      this.worldGroup.add(sp);
+    const seed = (gx * 37 + gy * 17) % 100;
+    const addContactShadow = (x, y, z, r = 0.28) => {
+      const sh = new THREE.Mesh(
+        new THREE.CircleGeometry(r, 12),
+        new THREE.MeshBasicMaterial({ color: 0x050810, transparent: true, opacity: 0.34, depthWrite: false })
+      );
+      sh.rotation.x = -Math.PI / 2;
+      sh.position.set(x, y + 0.012, z);
+      this.worldGroup.add(sh);
     };
 
     if (terrain === "forest") {
-      makePixelProp("prop_pine.png", 0.78, 1.04, 0.32, -0.32);
-    } else if (terrain === "ruins" && (gx + gy) % 3 === 0) {
-      makePixelProp("prop_ruin_pillar.png", 0.56, 0.84, -0.34, -0.34);
-    } else if (terrain === "bridge" && (gx + gy) % 4 === 0) {
-      makePixelProp("prop_lantern.png", 0.48, 0.72, -0.4, -0.4);
-      const light = new THREE.PointLight(0xffe080, 0.9, 3.2);
-      light.position.set(pos.x - 0.4, pos.y + 0.65, pos.z - 0.4);
-      this.worldGroup.add(light);
+      // Sculpted 3D Multi-Tiered HD-2D Conifer Pine Tree (replaces flat cartoon sprite!)
+      const ox = (seed % 2 === 0 ? 0.28 : -0.26);
+      const oz = -0.28;
+      const treeGrp = new THREE.Group();
+      treeGrp.position.set(pos.x + ox, pos.y, pos.z + oz);
+
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.085, 0.34, 6),
+        new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.92 })
+      );
+      trunk.position.y = 0.17;
+      trunk.castShadow = true;
+      treeGrp.add(trunk);
+
+      const leafColors = [0x1f4f38, 0x2b6948, 0x3f8556];
+      const tiers = [
+        { r: 0.32, h: 0.42, y: 0.42 },
+        { r: 0.25, h: 0.38, y: 0.68 },
+        { r: 0.17, h: 0.32, y: 0.91 }
+      ];
+      tiers.forEach((t, idx) => {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(t.r, t.h, 7),
+          new THREE.MeshStandardMaterial({ color: leafColors[idx], roughness: 0.85, flatShading: true })
+        );
+        cone.position.y = t.y;
+        cone.rotation.y = idx * 0.6 + seed * 0.05;
+        cone.castShadow = true;
+        cone.receiveShadow = true;
+        treeGrp.add(cone);
+      });
+      const scale = 0.92 + (seed % 20) * 0.012;
+      treeGrp.scale.setScalar(scale);
+      this.worldGroup.add(treeGrp);
+      addContactShadow(pos.x + ox, pos.y, pos.z + oz, 0.30 * scale);
+    } else if (terrain === "ruins" && (gx + gy) % 2 === 0) {
+      // Sculpted Fluted Ancient Marble Ruin Column + Pedestal
+      const ox = -0.32, oz = -0.32;
+      const colGrp = new THREE.Group();
+      colGrp.position.set(pos.x + ox, pos.y, pos.z + oz);
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xbcb5a6, roughness: 0.88, flatShading: true });
+      const mossMat = new THREE.MeshStandardMaterial({ color: 0x4b744d, roughness: 0.9 });
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.28), stoneMat);
+      base.position.y = 0.05;
+      const shaftH = 0.52 + (seed % 3) * 0.14;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, shaftH, 8), stoneMat);
+      shaft.position.y = 0.10 + shaftH * 0.5;
+      shaft.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.24), stoneMat);
+      cap.position.y = 0.10 + shaftH + 0.03;
+      cap.rotation.z = (seed % 2 === 0 ? 0.08 : -0.06);
+      const moss = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.14), mossMat);
+      moss.position.set(0.02, 0.12, 0.04);
+      colGrp.add(base, shaft, cap, moss);
+      this.worldGroup.add(colGrp);
+      addContactShadow(pos.x + ox, pos.y, pos.z + oz, 0.22);
+    } else if (terrain === "bridge") {
+      // Carved Stone Bridge Curb Posts + Warm Glowing Iron Lanterns
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x8a7d6e, roughness: 0.86 });
+      if ((gx + gy) % 3 === 0) {
+        const ox = -0.38, oz = -0.38;
+        const lampGrp = new THREE.Group();
+        lampGrp.position.set(pos.x + ox, pos.y, pos.z + oz);
+        const ironMat = new THREE.MeshStandardMaterial({ color: 0x2c2838, roughness: 0.55, metalness: 0.65 });
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.035, 0.58, 6), ironMat);
+        pole.position.y = 0.29;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.09, 4), ironMat);
+        cap.position.y = 0.64;
+        const glass = new THREE.Mesh(
+          new THREE.BoxGeometry(0.10, 0.13, 0.10),
+          new THREE.MeshStandardMaterial({ color: 0xfff0b0, emissive: 0xffb840, emissiveIntensity: 1.6 })
+        );
+        glass.position.y = 0.55;
+        lampGrp.add(pole, glass, cap);
+        this.worldGroup.add(lampGrp);
+        const light = new THREE.PointLight(0xffd278, 1.35, 3.8);
+        light.position.set(pos.x + ox, pos.y + 0.62, pos.z + oz);
+        this.worldGroup.add(light);
+      } else {
+        const bollard = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.12), postMat);
+        bollard.position.set(pos.x - 0.4, pos.y + 0.11, pos.z - 0.4);
+        bollard.castShadow = true;
+        this.worldGroup.add(bollard);
+      }
     } else if (terrain === "light_altar") {
-      makePixelProp("prop_light_crystal.png", 0.52, 0.78, -0.34, -0.34);
-      const light = new THREE.PointLight(0xffdd78, 2.2, 5.4);
-      light.position.set(pos.x, pos.y + 1.0, pos.z);
+      // Sculpted Radiant Light Altar: Stepped Gold Pedestal + Floating Rotating Crystal + Sacred Rune Ring
+      const altarGrp = new THREE.Group();
+      altarGrp.position.set(pos.x - 0.30, pos.y, pos.z - 0.30);
+      const ped = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.22, 0.14, 6),
+        new THREE.MeshStandardMaterial({ color: 0xd9c28a, roughness: 0.45, metalness: 0.4 })
+      );
+      ped.position.y = 0.07;
+      const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfff4b8, emissive: 0xffcc44, emissiveIntensity: 1.5, roughness: 0.15, metalness: 0.3 })
+      );
+      crystal.position.y = 0.48;
+      crystal.scale.set(0.85, 1.35, 0.85);
+      altarGrp.add(ped, crystal);
+      this.worldGroup.add(altarGrp);
+
+      // Luminous Golden Sacred Rune Ring on the tile surface
+      const runeRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.30, 0.38, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffe478, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
+      );
+      runeRing.rotation.x = -Math.PI / 2;
+      runeRing.position.set(pos.x, pos.y + 0.018, pos.z);
+      this.worldGroup.add(runeRing);
+
+      this.animatedProps.push({ mesh: crystal, ring: runeRing, baseY: 0.48, phase: seed * 0.1 });
+      const light = new THREE.PointLight(0xffdd78, 2.4, 5.6);
+      light.position.set(pos.x, pos.y + 0.95, pos.z);
       this.worldGroup.add(light);
     } else if (terrain === "dark_rift") {
-      makePixelProp("prop_dark_shard.png", 0.52, 0.78, 0.34, -0.34);
-      const light = new THREE.PointLight(0xb83cff, 2.2, 5.2);
+      // Sculpted Eclipse Dark Rift: Floating Amethyst Obelisk Shard + Pulsing Violet Sigil Ring
+      const riftGrp = new THREE.Group();
+      riftGrp.position.set(pos.x + 0.30, pos.y, pos.z - 0.30);
+      const shard = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16, 0),
+        new THREE.MeshStandardMaterial({ color: 0xd07aff, emissive: 0x9926e8, emissiveIntensity: 1.6, roughness: 0.2, metalness: 0.45 })
+      );
+      shard.position.y = 0.46;
+      shard.scale.set(0.75, 1.5, 0.75);
+      riftGrp.add(shard);
+      this.worldGroup.add(riftGrp);
+
+      const sigilRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.29, 0.37, 24),
+        new THREE.MeshBasicMaterial({ color: 0xc25cff, transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false })
+      );
+      sigilRing.rotation.x = -Math.PI / 2;
+      sigilRing.position.set(pos.x, pos.y + 0.018, pos.z);
+      this.worldGroup.add(sigilRing);
+
+      this.animatedProps.push({ mesh: shard, ring: sigilRing, baseY: 0.46, phase: seed * 0.13 });
+      const light = new THREE.PointLight(0xb83cff, 2.4, 5.4);
       light.position.set(pos.x, pos.y + 0.9, pos.z);
       this.worldGroup.add(light);
+    } else if (terrain === "grass" && seed % 5 === 0) {
+      // Subtle 3D Wildflower & Grass Tuft Micro-Detail
+      const tuft = new THREE.Group();
+      tuft.position.set(pos.x + ((seed % 7) - 3) * 0.11, pos.y, pos.z + ((seed % 5) - 2) * 0.12);
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0x4b8750, roughness: 0.9 });
+      for (let b = 0; b < 3; b++) {
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.13, 4), bladeMat);
+        blade.position.set((b - 1) * 0.045, 0.06, (b % 2) * 0.03);
+        blade.rotation.z = (b - 1) * 0.25;
+        tuft.add(blade);
+      }
+      if (seed % 10 === 0) {
+        const blossom = new THREE.Mesh(
+          new THREE.SphereGeometry(0.032, 6, 6),
+          new THREE.MeshBasicMaterial({ color: 0xfff0a0 })
+        );
+        blossom.position.set(0, 0.12, 0.02);
+        tuft.add(blossom);
+      }
+      this.worldGroup.add(tuft);
     }
   }
 
@@ -660,12 +882,12 @@ class EclipseMobileGame {
       sprite.position.set(0, 0.76, 0);
       group.add(sprite);
 
-      // Generous invisible touch hitbox for fat-finger friendly tapping!
+      // Precision unit touch hitbox (sized to unit footprint so tiles behind are never blocked!)
       const hitbox = new THREE.Mesh(
-        new THREE.BoxGeometry(0.86, 1.48, 0.86),
+        new THREE.BoxGeometry(0.66, 1.12, 0.66),
         new THREE.MeshBasicMaterial({ visible: false })
       );
-      hitbox.position.set(0, 0.74, 0);
+      hitbox.position.set(0, 0.58, 0);
       group.add(hitbox);
 
       const ringColor = uCfg.team === "player" ? (cls.tier >= 2 ? 0xffe46b : 0x45b8ff) : (uCfg.is_boss ? 0xff2f6d : 0xd045c4);
@@ -1653,8 +1875,13 @@ class EclipseMobileGame {
         this.tapStart = { x: e.clientX, y: e.clientY };
         this.dragMoved = 0;
         this.wasMultiTouch = false;
+        if (this.isPlayerPhase && this.mode !== "BUSY" && !this.battleEnded) {
+          const hit = this.raycastBoard(e.clientX, e.clientY);
+          this.setTouchHoverPreview(hit);
+        }
       } else if (this.activePointers.size === 2) {
         this.wasMultiTouch = true;
+        this.setTouchHoverPreview(null);
         const pts = Array.from(this.activePointers.values());
         this.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         this.lastPinchMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
@@ -1670,7 +1897,13 @@ class EclipseMobileGame {
 
       if (this.activePointers.size === 1 && !this.wasMultiTouch) {
         this.dragMoved += Math.hypot(dx, dy);
-        if (this.dragMoved > 10) {
+        if (this.dragMoved <= 16) {
+          // Fine-tune finger aim before lifting without moving the camera!
+          if (this.isPlayerPhase && this.mode !== "BUSY" && !this.battleEnded) {
+            this.setTouchHoverPreview(this.raycastBoard(e.clientX, e.clientY));
+          }
+        } else {
+          this.setTouchHoverPreview(null);
           if (this.camDragMode === "rotate") {
             // Single-finger smooth 360° orbit + pitch tilt
             this.targetCamYaw -= dx * 0.0085;
@@ -1710,8 +1943,10 @@ class EclipseMobileGame {
       this.activePointers.delete(e.pointerId);
 
       if (this.activePointers.size === 0) {
-        if (!this.wasMultiTouch && this.dragMoved <= 14 && this.isPlayerPhase && this.mode !== "BUSY" && this.mode !== "TITLE" && !this.battleEnded) {
-          const hit = this.raycastBoard(e.clientX, e.clientY);
+        const finalHit = this.hoverHit;
+        this.setTouchHoverPreview(null);
+        if (!this.wasMultiTouch && this.dragMoved <= 16 && this.isPlayerPhase && this.mode !== "BUSY" && this.mode !== "TITLE" && !this.battleEnded) {
+          const hit = finalHit || this.raycastBoard(e.clientX, e.clientY);
           if (hit) this.onBoardTap(hit.gx, hit.gy, hit.unit);
         }
         this.tapStart = null;
@@ -1863,6 +2098,64 @@ class EclipseMobileGame {
     document.getElementById("terrain-inspector").classList.remove("hidden");
   }
 
+  setTouchHoverPreview(hit) {
+    this.hoverHit = hit;
+    const pill = document.getElementById("touch-preview-pill");
+    if (!hit) {
+      if (this.cursorGroup) this.cursorGroup.visible = false;
+      if (pill) pill.classList.add("hidden");
+      return;
+    }
+    const tile = this.tileMap.get(keyOf(hit.gx, hit.gy));
+    if (!tile) return;
+
+    if (this.cursorGroup) {
+      this.cursorGroup.position.set(tile.worldPos.x, tile.worldPos.y, tile.worldPos.z);
+      this.cursorGroup.visible = true;
+    }
+
+    if (!pill) return;
+    const k = keyOf(hit.gx, hit.gy);
+    const info = TERRAIN_INFO[tile.terrain] || TERRAIN_INFO.grass;
+    let label = `${info.name} H${tile.elevation}`;
+    let kind = "info";
+
+    if (this.mode === "MOVE") {
+      if (this.reachableCache?.destSet.has(k)) {
+        label = `移動 → ${info.name} H${tile.elevation}`;
+        kind = "move";
+      } else if (hit.unit && hit.unit.team !== this.selectedUnit?.team && this.isInBasicAttackRange(this.selectedUnit, hit.unit)) {
+        const prev = this.calcDamage(this.selectedUnit, hit.unit, this.makeBasicSkill(this.selectedUnit), true);
+        const ang = prev.attackAngle === "backstab" ? " · 背襲+30%" : prev.attackAngle === "flank" ? " · 側襲+15%" : "";
+        label = `攻擊 ${hit.unit.name} · 預估 -${prev.amount}${ang}`;
+        kind = "atk";
+      }
+    } else if (this.mode === "ATTACK" && this.targetTiles.has(k) && hit.unit && hit.unit.team !== this.selectedUnit?.team) {
+      const prev = this.calcDamage(this.selectedUnit, hit.unit, this.makeBasicSkill(this.selectedUnit), true);
+      const ang = prev.attackAngle === "backstab" ? " · 背襲+30%" : prev.attackAngle === "flank" ? " · 側襲+15%" : "";
+      label = `攻擊 ${hit.unit.name} · 預估 -${prev.amount}${ang}`;
+      kind = "atk";
+    } else if (this.mode === "SKILL" && this.targetTiles.has(k)) {
+      const sk = this.skills[this.activeSkillId];
+      if (sk) {
+        if (sk.type === "damage" && hit.unit && hit.unit.team !== this.selectedUnit?.team) {
+          const prev = this.calcDamage(this.selectedUnit, hit.unit, sk, true);
+          const ang = prev.attackAngle === "backstab" ? " · 背襲!" : "";
+          label = `${sk.name} → ${hit.unit.name} (-${prev.amount}${ang})`;
+          kind = "skill";
+        } else {
+          label = `施放 ${sk.name} → ${hit.unit ? hit.unit.name : info.name}`;
+          kind = "skill";
+        }
+      }
+    } else if (hit.unit) {
+      label = `${hit.unit.name} Lv.${hit.unit.level} · HP ${hit.unit.hp}`;
+    }
+
+    pill.textContent = label;
+    pill.className = `touch-preview-pill kind-${kind}`;
+  }
+
   raycastBoard(clientX, clientY) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -1871,14 +2164,70 @@ class EclipseMobileGame {
 
     const aliveHitboxes = this.units.filter((u) => u.alive).map((u) => u.hitbox);
     const unitHits = this.raycaster.intersectObjects(aliveHitboxes, false);
-    if (unitHits.length > 0) {
-      const u = unitHits[0].object.userData.unit;
-      return { gx: u.gx, gy: u.gy, unit: u };
+    const tileHits = this.raycaster.intersectObjects(this.tileMeshes, false);
+
+    // Prefer top-face tile hits over vertical cliff walls!
+    const topTileHit = tileHits.find((h) => h.face && h.face.normal.y > 0.5) || tileHits[0] || null;
+    const hitUnit = unitHits.length > 0 ? unitHits[0].object.userData.unit : null;
+
+    const findNearestValidInSet = (validSet, point3d) => {
+      if (!point3d || !validSet || validSet.size === 0) return null;
+      let best = null;
+      let bestDist = 0.62; // Gentle magnetic snap radius around tile center
+      for (const k of validSet) {
+        const t = this.tileMap.get(k);
+        if (!t) continue;
+        const d = Math.hypot(t.worldPos.x - point3d.x, t.worldPos.z - point3d.z);
+        if (d < bestDist) {
+          bestDist = d;
+          best = t;
+        }
+      }
+      return best;
+    };
+
+    // Context-aware precision priority so units in front NEVER block blue/red tiles behind them!
+    if (this.mode === "MOVE" && this.selectedUnit) {
+      // 1. Direct tap on an in-range enemy -> attack immediately
+      if (hitUnit && hitUnit.team !== this.selectedUnit.team && this.isInBasicAttackRange(this.selectedUnit, hitUnit)) {
+        return { gx: hitUnit.gx, gy: hitUnit.gy, unit: hitUnit };
+      }
+      // 2. Direct top-face tap on a blue reachable tile
+      if (topTileHit) {
+        const { gx, gy } = topTileHit.object.userData;
+        if (this.reachableCache?.destSet.has(keyOf(gx, gy))) {
+          return { gx, gy, unit: this.getUnitAt(gx, gy) };
+        }
+        // 3. Magnetic snap if thumb slightly clipped the cliff edge of a blue reachable tile
+        const snapped = findNearestValidInSet(this.reachableCache?.destSet, topTileHit.point);
+        if (snapped) {
+          return { gx: snapped.x, gy: snapped.y, unit: this.getUnitAt(snapped.x, snapped.y) };
+        }
+      }
+    } else if ((this.mode === "ATTACK" || this.mode === "SKILL") && this.selectedUnit) {
+      // 1. Direct tap on a valid target unit inside targetTiles
+      if (hitUnit && this.targetTiles.has(keyOf(hitUnit.gx, hitUnit.gy))) {
+        return { gx: hitUnit.gx, gy: hitUnit.gy, unit: hitUnit };
+      }
+      // 2. Direct tap or magnetic snap to a highlighted target tile
+      if (topTileHit) {
+        const { gx, gy } = topTileHit.object.userData;
+        if (this.targetTiles.has(keyOf(gx, gy))) {
+          return { gx, gy, unit: this.getUnitAt(gx, gy) };
+        }
+        const snapped = findNearestValidInSet(this.targetTiles, topTileHit.point);
+        if (snapped) {
+          return { gx: snapped.x, gy: snapped.y, unit: this.getUnitAt(snapped.x, snapped.y) };
+        }
+      }
     }
 
-    const tileHits = this.raycaster.intersectObjects(this.tileMeshes, false);
-    if (tileHits.length > 0) {
-      const { gx, gy } = tileHits[0].object.userData;
+    // Default IDLE priority: direct unit tap first, else top-face tile
+    if (hitUnit) {
+      return { gx: hitUnit.gx, gy: hitUnit.gy, unit: hitUnit };
+    }
+    if (topTileHit) {
+      const { gx, gy } = topTileHit.object.userData;
       return { gx, gy, unit: this.getUnitAt(gx, gy) };
     }
     return null;
@@ -3132,6 +3481,16 @@ class EclipseMobileGame {
     }
     for (const wm of this.waterMeshes) {
       wm.position.y = 0.22 - 0.335 + Math.sin(elapsed * 2.2 + wm.position.x * 0.7 + wm.position.z * 0.5) * 0.025;
+    }
+    for (const ap of this.animatedProps) {
+      if (ap.mesh) {
+        ap.mesh.rotation.y = elapsed * 1.15 + ap.phase;
+        ap.mesh.position.y = ap.baseY + Math.sin(elapsed * 2.6 + ap.phase) * 0.065;
+      }
+      if (ap.ring) {
+        const rs = 1.0 + Math.sin(elapsed * 2.4 + ap.phase) * 0.07;
+        ap.ring.scale.set(rs, rs, 1);
+      }
     }
 
     this.renderer.render(this.scene, this.camera);
