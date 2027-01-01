@@ -10,7 +10,8 @@ const SETTINGS_PATH := "user://settings.cfg"
 
 var settings: Dictionary = {
 	"preset": "high",
-	"pixel_ratio": 1.5,
+	"pixel_ratio": 3.0,
+	"target_short_edge": 1080,
 	"shadows": true,
 	"particles": true,
 	"shake": true,

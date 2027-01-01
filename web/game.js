@@ -171,7 +171,7 @@ class EclipseMobileGame {
     this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 140);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.settings.pixelRatio || 1.5));
+    this.renderer.setPixelRatio(this.computeRenderPixelRatio());
     this.renderer.shadowMap.enabled = Boolean(this.settings.shadows);
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
@@ -182,7 +182,7 @@ class EclipseMobileGame {
     this.sunLight = new THREE.DirectionalLight(0xffe0a3, 1.5);
     this.sunLight.position.set(-12, 20, 14);
     this.sunLight.castShadow = Boolean(this.settings.shadows);
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.left = -22;
     this.sunLight.shadow.camera.right = 22;
     this.sunLight.shadow.camera.top = 22;
@@ -239,9 +239,13 @@ class EclipseMobileGame {
     this.scene.add(this.selectedRing);
 
     window.addEventListener("resize", () => {
+      const effDpr = this.computeRenderPixelRatio();
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(effDpr);
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      if (this.titleFx) this.titleFx.setTargetDpr(effDpr);
+      this.syncGraphicsUI();
     });
   }
 
@@ -367,12 +371,12 @@ class EclipseMobileGame {
       this.rimLight.intensity = 0.85;
     }
 
-    // 2. Hand-Painted Gradient Sky Dome
+    // 2. Hand-Painted High-Res Gradient Sky Dome (1024x512 for 1080p clarity)
     const skyCanvas = document.createElement("canvas");
-    skyCanvas.width = 512;
-    skyCanvas.height = 256;
+    skyCanvas.width = 1024;
+    skyCanvas.height = 512;
     const sctx = skyCanvas.getContext("2d");
-    const grad = sctx.createLinearGradient(0, 0, 0, 256);
+    const grad = sctx.createLinearGradient(0, 0, 0, 512);
     if (weather === "day") {
       grad.addColorStop(0.0, "#3b76b8");
       grad.addColorStop(0.45, "#8ec5d6");
@@ -391,15 +395,15 @@ class EclipseMobileGame {
       grad.addColorStop(1.0, "#241936");
     }
     sctx.fillStyle = grad;
-    sctx.fillRect(0, 0, 512, 256);
+    sctx.fillRect(0, 0, 1024, 512);
 
     // Subtle stars on dusk & eclipse skies
     if (weather !== "day") {
-      sctx.fillStyle = "rgba(255, 248, 220, 0.72)";
-      for (let i = 0; i < 90; i++) {
-        const sx = (i * 73) % 512;
-        const sy = (i * 37) % 120;
-        const r = (i % 3 === 0) ? 1.6 : 1.0;
+      sctx.fillStyle = "rgba(255, 248, 220, 0.78)";
+      for (let i = 0; i < 140; i++) {
+        const sx = (i * 137) % 1024;
+        const sy = (i * 67) % 240;
+        const r = (i % 3 === 0) ? 2.1 : 1.3;
         sctx.beginPath();
         sctx.arc(sx, sy, r, 0, Math.PI * 2);
         sctx.fill();
@@ -668,8 +672,8 @@ class EclipseMobileGame {
       group.add(facingGroup);
 
       const hpCanvas = document.createElement("canvas");
-      hpCanvas.width = 64;
-      hpCanvas.height = 10;
+      hpCanvas.width = 128;
+      hpCanvas.height = 20;
       const hpTex = new THREE.CanvasTexture(hpCanvas);
       const hpSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: hpTex, transparent: true }));
       hpSprite.scale.set(0.86, 0.14, 1);
@@ -753,11 +757,14 @@ class EclipseMobileGame {
     const ctx = unit.hpCanvas.getContext("2d");
     const maxHp = this.getStat(unit, "hp");
     const ratio = Math.max(0, Math.min(1, unit.hp / maxHp));
-    ctx.clearRect(0, 0, 64, 10);
-    ctx.fillStyle = "rgba(12, 10, 22, 0.92)";
-    ctx.fillRect(0, 0, 64, 10);
+    ctx.clearRect(0, 0, 128, 20);
+    ctx.fillStyle = "rgba(12, 10, 22, 0.94)";
+    ctx.fillRect(0, 0, 128, 20);
+    ctx.strokeStyle = "rgba(255, 232, 158, 0.6)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, 126, 18);
     ctx.fillStyle = unit.team === "player" ? "#37e07d" : "#f2445b";
-    ctx.fillRect(2, 2, Math.round(60 * ratio), 6);
+    ctx.fillRect(4, 4, Math.round(120 * ratio), 12);
     unit.hpTex.needsUpdate = true;
   }
 
@@ -838,10 +845,23 @@ class EclipseMobileGame {
     return muted;
   }
 
+  computeRenderPixelRatio() {
+    const s = this.settings || {};
+    const maxCap = Math.max(1.0, Math.min(3.5, Number(s.pixelRatio) || 3.0));
+    const minSide = Math.max(1, Math.min(window.innerWidth, window.innerHeight));
+    // Ensure at least targetShortEdge (default 1080p) physical resolution up to the user's cap
+    const targetShort = Number(s.targetShortEdge) || 1080;
+    const ratioForTarget = targetShort / minSide;
+    const desired = Math.max(window.devicePixelRatio || 1, ratioForTarget);
+    return Math.max(1.0, Math.min(desired, maxCap));
+  }
+
   applySettings(persist = true) {
     const s = this.settings;
+    const effectiveDpr = this.computeRenderPixelRatio();
     if (this.renderer) {
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, s.pixelRatio || 1.5));
+      this.renderer.setPixelRatio(effectiveDpr);
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.shadowMap.enabled = Boolean(s.shadows);
       this.renderer.shadowMap.needsUpdate = true;
     }
@@ -855,6 +875,7 @@ class EclipseMobileGame {
       this.scene.fog = s.particles ? (this.savedFog || this.scene.fog) : null;
     }
     if (this.titleFx) {
+      this.titleFx.setTargetDpr(effectiveDpr);
       this.titleFx.setEnabled(Boolean(s.coverAnim));
     }
     this.audio.setMasterVolume(s.masterVolume);
@@ -874,8 +895,12 @@ class EclipseMobileGame {
     });
     const dprSlider = document.getElementById("gfx-dpr-slider");
     const dprVal = document.getElementById("gfx-dpr-val");
+    const effDpr = this.computeRenderPixelRatio();
+    const rw = this.renderer ? this.renderer.domElement.width : Math.round(window.innerWidth * effDpr);
+    const rh = this.renderer ? this.renderer.domElement.height : Math.round(window.innerHeight * effDpr);
+    const shortP = Math.min(rw, rh);
     if (dprSlider) dprSlider.value = String(s.pixelRatio);
-    if (dprVal) dprVal.textContent = `目前：${Number(s.pixelRatio).toFixed(2).replace(/\.00$/, ".0")}x`;
+    if (dprVal) dprVal.textContent = `實際渲染：${rw}×${rh} (${shortP}p · ${effDpr.toFixed(2)}x)`;
     const elShadows = document.getElementById("gfx-shadows");
     const elParticles = document.getElementById("gfx-particles");
     const elShake = document.getElementById("gfx-shake");
@@ -1321,12 +1346,14 @@ class EclipseMobileGame {
         this.audio.playSfx("ui_confirm");
         this.settings = { ...this.settings, preset: key, ...GFX_PRESETS[key] };
         this.applySettings(true);
-        const zh = { low: "低畫質（省電）", medium: "中畫質（平衡）", high: "高畫質（極致 HD-2D）" };
+        const zh = { low: "720p 省電畫質", medium: "900p 平衡畫質", high: "1080p 極致 HD-2D" };
         this.showToast(`🎨 已切換為「${zh[key]}」`);
       };
     });
     document.getElementById("gfx-dpr-slider").oninput = (e) => {
-      this.settings.pixelRatio = Number(e.target.value);
+      const val = Number(e.target.value);
+      this.settings.pixelRatio = val;
+      this.settings.targetShortEdge = Math.round(Math.min(window.innerWidth, window.innerHeight) * val);
       this.applySettings(true);
     };
     document.getElementById("gfx-shadows").onchange = (e) => {

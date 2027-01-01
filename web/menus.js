@@ -3,12 +3,14 @@
  * Live Graphics/Audio Settings Persistence, and Art Gallery catalog.
  */
 
-export const SETTINGS_STORAGE_KEY = "eclipse_chronicles_settings_v1";
+export const SETTINGS_STORAGE_KEY = "eclipse_chronicles_settings_v2";
+const LEGACY_SETTINGS_KEY = "eclipse_chronicles_settings_v1";
 export const SAVES_STORAGE_KEY = "eclipse_chronicles_saves_v1";
 
 export const DEFAULT_SETTINGS = {
   preset: "high",
-  pixelRatio: 1.5,
+  pixelRatio: 3.0,
+  targetShortEdge: 1080,
   shadows: true,
   particles: true,
   shake: true,
@@ -20,9 +22,9 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const GFX_PRESETS = {
-  low:    { pixelRatio: 1.0,  shadows: false, particles: false, shake: true, coverAnim: false },
-  medium: { pixelRatio: 1.25, shadows: true,  particles: true,  shake: true, coverAnim: true },
-  high:   { pixelRatio: 1.75, shadows: true,  particles: true,  shake: true, coverAnim: true }
+  low:    { pixelRatio: 2.0, targetShortEdge: 720,  shadows: false, particles: false, shake: true, coverAnim: false },
+  medium: { pixelRatio: 2.5, targetShortEdge: 900,  shadows: true,  particles: true,  shake: true, coverAnim: true },
+  high:   { pixelRatio: 3.0, targetShortEdge: 1080, shadows: true,  particles: true,  shake: true, coverAnim: true }
 };
 
 export const GALLERY_ITEMS = [
@@ -97,8 +99,20 @@ export const GALLERY_ITEMS = [
 export function loadSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    // Migrate audio preferences from v1 while upgrading graphics cleanly to 1080p
+    const legacy = localStorage.getItem(LEGACY_SETTINGS_KEY);
+    if (legacy) {
+      const old = JSON.parse(legacy);
+      return {
+        ...DEFAULT_SETTINGS,
+        muted: Boolean(old.muted),
+        masterVolume: typeof old.masterVolume === "number" ? old.masterVolume : DEFAULT_SETTINGS.masterVolume,
+        bgmVolume: typeof old.bgmVolume === "number" ? old.bgmVolume : DEFAULT_SETTINGS.bgmVolume,
+        sfxVolume: typeof old.sfxVolume === "number" ? old.sfxVolume : DEFAULT_SETTINGS.sfxVolume
+      };
+    }
+    return { ...DEFAULT_SETTINGS };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -163,7 +177,7 @@ export function formatSaveTime(ms) {
 }
 
 /**
- * TitleCoverFX — 60fps Canvas overlay drawing solar god-rays, drifting golden embers,
+ * TitleCoverFX — 1080p-capable 60fps Canvas overlay drawing solar god-rays, drifting golden embers,
  * violet eclipse motes, and shooting stars on the animated Title Cover.
  */
 export class TitleCoverFX {
@@ -172,6 +186,7 @@ export class TitleCoverFX {
     this.ctx = canvas ? canvas.getContext("2d") : null;
     this.enabled = true;
     this.active = true;
+    this.targetDpr = 3.0;
     this.w = 0;
     this.h = 0;
     this.motes = [];
@@ -183,11 +198,18 @@ export class TitleCoverFX {
     window.addEventListener("resize", () => this.resize());
   }
 
+  setTargetDpr(dpr) {
+    this.targetDpr = Math.max(1.0, Math.min(3.5, Number(dpr) || 3.0));
+    this.resize();
+  }
+
   resize() {
     if (!this.canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.w = window.innerWidth;
     this.h = window.innerHeight;
+    const minSide = Math.max(1, Math.min(this.w, this.h));
+    const ratio1080 = 1080 / minSide;
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, ratio1080), this.targetDpr);
     this.canvas.width = Math.max(1, Math.floor(this.w * dpr));
     this.canvas.height = Math.max(1, Math.floor(this.h * dpr));
     if (this.ctx) this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
