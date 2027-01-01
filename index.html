@@ -21,7 +21,7 @@
   <div id="floating-layer"></div>
   <div id="toast-msg" class="toast-msg hidden"></div>
 
-  <!-- Animated Title Cover & Animated JRPG Game Menu -->
+  <!-- Animated Title Cover & Horizontal Scroll JRPG Menu -->
   <div id="title-screen" class="title-screen">
     <div class="title-art-backdrop"></div>
     <canvas id="title-fx-canvas" class="title-fx-canvas"></canvas>
@@ -61,46 +61,66 @@
 
     <!-- Phase 1: Tap-to-Enter Cover Prompt -->
     <div id="cover-tap-prompt" class="cover-tap-prompt">
-      <div class="tap-prompt-pill">✦ 輕觸畫面進入主選單 · TAP TO START ✦</div>
-      <div class="tap-prompt-sub">建議開啟聲音，體驗原創日系奇幻配樂與動畫封面</div>
+      <div class="tap-prompt-pill">✦ 輕觸畫面展開卷軸選單 · TAP TO START ✦</div>
+      <div class="tap-prompt-sub">建議開啟聲音，聆聽坂本龍一風格鋼琴弦樂原創配樂</div>
     </div>
 
-    <!-- Phase 2: Staggered Animated JRPG Main Menu -->
-    <nav id="animated-main-menu" class="animated-main-menu hidden" aria-label="遊戲主選單">
-      <button id="btn-menu-continue" class="menu-btn menu-btn-continue hidden" style="--i:0">
-        <span class="menu-btn-shine"></span>
-        <span class="menu-btn-main">▶ 繼續冒險</span>
-        <span id="continue-meta" class="menu-btn-sub">讀取最近存檔</span>
-      </button>
+    <!-- Phase 2: Horizontal Scroll-Banner JRPG Main Menu (日系橫向卷軸主選單) -->
+    <nav id="animated-main-menu" class="scroll-menu-shell hidden" aria-label="遊戲主選單">
+      <div class="scroll-roller scroll-roller-left"></div>
+      <div class="scroll-body">
+        <div id="main-menu-track" class="h-scroll-track main-menu-track">
+          <button id="btn-menu-continue" class="scroll-card scroll-card-gold hidden" style="--i:0">
+            <span class="menu-btn-shine"></span>
+            <span class="scroll-card-ico">▶</span>
+            <span class="scroll-card-lbl">繼續冒險</span>
+            <span id="continue-meta" class="scroll-card-sub">讀取最近存檔</span>
+          </button>
 
-      <button id="btn-menu-stages" class="menu-btn menu-btn-primary" style="--i:1">
-        <span class="menu-btn-shine"></span>
-        <span class="menu-btn-main">⚔ 開始戰役・關卡選擇</span>
-        <span class="menu-btn-sub">序章 9×7 ／ 曙光橋 14×10 ／ 晨曦要塞 18×12</span>
-      </button>
+          <button id="btn-menu-stages" class="scroll-card scroll-card-primary" style="--i:1">
+            <span class="menu-btn-shine"></span>
+            <span class="scroll-card-ico">⚔</span>
+            <span class="scroll-card-lbl">開始戰役</span>
+            <span class="scroll-card-sub">三尺度關卡</span>
+          </button>
 
-      <div class="menu-grid">
-        <button id="btn-title-save" class="menu-tile" style="--i:2">
-          <span class="menu-tile-ico">💾</span>
-          <span class="menu-tile-lbl">存檔／讀檔</span>
-        </button>
-        <button id="btn-title-camp" class="menu-tile" style="--i:3">
-          <span class="menu-tile-ico">🏕</span>
-          <span class="menu-tile-lbl">營地／轉職</span>
-        </button>
-        <button id="btn-title-graphics" class="menu-tile" style="--i:4">
-          <span class="menu-tile-ico">🎨</span>
-          <span class="menu-tile-lbl">畫質調整</span>
-        </button>
-        <button id="btn-title-audio" class="menu-tile" style="--i:5">
-          <span class="menu-tile-ico">🎵</span>
-          <span class="menu-tile-lbl">音樂調整</span>
-        </button>
+          <button id="btn-title-save" class="scroll-card" style="--i:2">
+            <span class="scroll-card-ico">💾</span>
+            <span class="scroll-card-lbl">存檔讀檔</span>
+            <span class="scroll-card-sub">自動＋三槽</span>
+          </button>
+
+          <button id="btn-title-camp" class="scroll-card" style="--i:3">
+            <span class="scroll-card-ico">🏕</span>
+            <span class="scroll-card-lbl">營地轉職</span>
+            <span class="scroll-card-sub">二轉與羈絆</span>
+          </button>
+
+          <button id="btn-title-graphics" class="scroll-card" style="--i:4">
+            <span class="scroll-card-ico">🎨</span>
+            <span class="scroll-card-lbl">畫質調整</span>
+            <span class="scroll-card-sub">光影與解析</span>
+          </button>
+
+          <button id="btn-title-audio" class="scroll-card" style="--i:5">
+            <span class="scroll-card-ico">🎵</span>
+            <span class="scroll-card-lbl">音樂調整</span>
+            <span class="scroll-card-sub">鋼琴弦樂盒</span>
+          </button>
+
+          <button id="btn-title-gallery" class="scroll-card scroll-card-purple" style="--i:6">
+            <span class="scroll-card-ico">🖼</span>
+            <span class="scroll-card-lbl">美術畫展</span>
+            <span class="scroll-card-sub">立繪與設定</span>
+          </button>
+        </div>
+        <div class="scroll-hint-bar">
+          <button type="button" class="scroll-nav-btn" data-scroll-target="main-menu-track" data-dir="-1" aria-label="向左捲動">◀</button>
+          <span>左右滑動橫向卷軸選擇項目</span>
+          <button type="button" class="scroll-nav-btn" data-scroll-target="main-menu-track" data-dir="1" aria-label="向右捲動">▶</button>
+        </div>
       </div>
-
-      <button id="btn-title-gallery" class="menu-btn menu-btn-gallery" style="--i:6">
-        <span class="menu-btn-main">🖼 美術畫展・角色立繪與概念圖鑑賞</span>
-      </button>
+      <div class="scroll-roller scroll-roller-right"></div>
     </nav>
   </div>
 
@@ -123,7 +143,7 @@
     <button id="btn-focus-unit" class="cam-btn" aria-label="切換下一位我方角色">🎯</button>
   </div>
 
-  <!-- Skill Name Cut-In Banner (brief dramatic flash during skill cast) -->
+  <!-- Skill Name Cut-In Banner -->
   <div id="skill-cutin" class="skill-cutin hidden">
     <img id="cutin-portrait" class="cutin-portrait" alt="施法者" />
     <div class="cutin-text">
@@ -161,7 +181,7 @@
     </div>
   </aside>
 
-  <!-- Floating Skill Sub-Menu (pops above the Square Command Box only when ✨技能 is tapped) -->
+  <!-- Floating Skill Sub-Menu -->
   <div id="skill-popover" class="skill-popover hidden">
     <div class="skill-pop-header">
       <span>✨ 選擇技能</span>
@@ -170,7 +190,7 @@
     <div id="skill-list" class="skill-pop-list"></div>
   </div>
 
-  <!-- Bottom-Right: Classic SRPG Compact Square Command Box! -->
+  <!-- Bottom-Right: Classic SRPG Compact Square Command Box -->
   <aside id="cmd-box" class="cmd-box hidden">
     <button id="btn-move" class="sq-btn sq-move">🏃 移動</button>
     <button id="btn-undo-move" class="sq-btn sq-undo hidden">↩ 撤銷</button>
@@ -180,14 +200,19 @@
     <button id="btn-wait" class="sq-btn sq-wait">⏳ 待機</button>
   </aside>
 
-  <!-- Stage Select Animated Bottom-Sheet Modal -->
+  <!-- Stage Select Horizontal Scroll Modal -->
   <div id="stage-modal" class="modal-backdrop hidden">
     <div class="modal-card sheet-anim">
       <div class="modal-header">
         <h3>⚔ 選擇出擊戰役</h3>
         <button id="btn-close-stages" class="btn-small">關閉 ✕</button>
       </div>
-      <div id="stage-cards" class="stage-cards"></div>
+      <div id="stage-cards" class="h-scroll-track stage-cards-h"></div>
+      <div class="scroll-hint-bar">
+        <button type="button" class="scroll-nav-btn" data-scroll-target="stage-cards" data-dir="-1">◀</button>
+        <span>左右滑動切換 小／中／大型戰場</span>
+        <button type="button" class="scroll-nav-btn" data-scroll-target="stage-cards" data-dir="1">▶</button>
+      </div>
       <div class="title-tips">
         <div>👆 <strong>一鍵操作</strong>：點藍格即時移動（誤點按 ↩ 撤銷）｜點紅敵／技能格直接施放</div>
         <div>✋ <strong>單指拖曳</strong>：平移｜<strong>雙指左右滑 / 右側 🔄</strong>：360° 旋轉｜<strong>雙指開合</strong>：縮放</div>
@@ -195,144 +220,184 @@
     </div>
   </div>
 
-  <!-- In-Battle Animated System / Pause Menu Modal -->
+  <!-- In-Battle Horizontal Scroll System Menu (遊戲內橫向卷軸選單) -->
   <div id="system-modal" class="modal-backdrop hidden">
     <div class="modal-card sheet-anim">
       <div class="modal-header">
-        <h3>⚙ 系統選單</h3>
+        <h3>⚙ 戰場系統卷軸</h3>
         <button id="btn-close-system" class="btn-small">返回戰場 ✕</button>
       </div>
-      <div class="sys-menu-grid">
-        <button id="btn-sys-save" class="sys-btn">💾 存檔／讀檔</button>
-        <button id="btn-sys-graphics" class="sys-btn">🎨 畫質調整</button>
-        <button id="btn-sys-audio" class="sys-btn">🎵 音樂調整</button>
-        <button id="btn-sys-gallery" class="sys-btn">🖼 美術畫展</button>
-        <button id="btn-sys-stages" class="sys-btn">🗺 切換關卡</button>
-        <button id="btn-sys-title" class="sys-btn sys-btn-warn">🏠 返回動畫封面</button>
+      <div class="scroll-menu-shell inline-scroll-shell">
+        <div class="scroll-roller scroll-roller-left"></div>
+        <div class="scroll-body">
+          <div id="sys-menu-track" class="h-scroll-track sys-menu-track">
+            <button id="btn-sys-save" class="scroll-card">
+              <span class="scroll-card-ico">💾</span>
+              <span class="scroll-card-lbl">存檔讀檔</span>
+              <span class="scroll-card-sub">保存進度</span>
+            </button>
+            <button id="btn-sys-camp" class="scroll-card">
+              <span class="scroll-card-ico">🏕</span>
+              <span class="scroll-card-lbl">營地轉職</span>
+              <span class="scroll-card-sub">整備二轉</span>
+            </button>
+            <button id="btn-sys-graphics" class="scroll-card">
+              <span class="scroll-card-ico">🎨</span>
+              <span class="scroll-card-lbl">畫質調整</span>
+              <span class="scroll-card-sub">光影解析</span>
+            </button>
+            <button id="btn-sys-audio" class="scroll-card">
+              <span class="scroll-card-ico">🎵</span>
+              <span class="scroll-card-lbl">音樂調整</span>
+              <span class="scroll-card-sub">音量點播</span>
+            </button>
+            <button id="btn-sys-gallery" class="scroll-card scroll-card-purple">
+              <span class="scroll-card-ico">🖼</span>
+              <span class="scroll-card-lbl">美術畫展</span>
+              <span class="scroll-card-sub">設定鑑賞</span>
+            </button>
+            <button id="btn-sys-stages" class="scroll-card">
+              <span class="scroll-card-ico">🗺</span>
+              <span class="scroll-card-lbl">切換關卡</span>
+              <span class="scroll-card-sub">三張地圖</span>
+            </button>
+            <button id="btn-sys-title" class="scroll-card scroll-card-warn">
+              <span class="scroll-card-ico">🏠</span>
+              <span class="scroll-card-lbl">返回封面</span>
+              <span class="scroll-card-sub">動畫標題</span>
+            </button>
+          </div>
+          <div class="scroll-hint-bar">
+            <button type="button" class="scroll-nav-btn" data-scroll-target="sys-menu-track" data-dir="-1">◀</button>
+            <span>左右滑動卷軸切換系統功能</span>
+            <button type="button" class="scroll-nav-btn" data-scroll-target="sys-menu-track" data-dir="1">▶</button>
+          </div>
+        </div>
+        <div class="scroll-roller scroll-roller-right"></div>
       </div>
     </div>
   </div>
 
-  <!-- Save / Load Slots Modal (Auto-Save + 3 Manual Slots) -->
+  <!-- Save / Load Slots Horizontal Scroll Modal -->
   <div id="save-modal" class="modal-backdrop hidden">
-    <div class="modal-card camp-modal-card sheet-anim">
+    <div class="modal-card sheet-anim">
       <div class="modal-header">
         <h3>💾 存檔與讀檔管理</h3>
         <button id="btn-close-save" class="btn-small">關閉 ✕</button>
       </div>
-      <div class="camp-tip" style="margin-bottom:8px;">
-        完整保存目前戰場進度、角色座標／血量、等級經驗、二轉職業與裝備（支援本機自動記憶）。
+      <div id="save-slots-list" class="h-scroll-track h-cards-track"></div>
+      <div class="scroll-hint-bar">
+        <button type="button" class="scroll-nav-btn" data-scroll-target="save-slots-list" data-dir="-1">◀</button>
+        <span>左右滑動瀏覽 自動存檔 ＋ 3 組手動存檔槽</span>
+        <button type="button" class="scroll-nav-btn" data-scroll-target="save-slots-list" data-dir="1">▶</button>
       </div>
-      <div id="save-slots-list" class="save-slots-list"></div>
     </div>
   </div>
 
-  <!-- Graphics / Display Settings Modal -->
+  <!-- Graphics / Display Settings Horizontal Scroll Modal -->
   <div id="graphics-modal" class="modal-backdrop hidden">
     <div class="modal-card sheet-anim">
       <div class="modal-header">
         <h3>🎨 畫質與畫面調整</h3>
         <button id="btn-close-graphics" class="btn-small">關閉 ✕</button>
       </div>
-      <div class="settings-list">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong>畫質預設</strong>
-            <span>依手機效能即時切換渲染等級</span>
+      <div id="graphics-track" class="h-scroll-track h-settings-track">
+        <div class="settings-panel-card">
+          <div class="panel-card-title">📐 效能預設與解析度</div>
+          <div class="setting-row">
+            <div class="setting-label">
+              <strong>畫質預設</strong>
+              <span>依手機效能即時切換渲染等級</span>
+            </div>
+            <div class="preset-group" id="gfx-preset-group">
+              <button class="preset-btn" data-preset="low">低</button>
+              <button class="preset-btn" data-preset="medium">中</button>
+              <button class="preset-btn" data-preset="high">高</button>
+            </div>
           </div>
-          <div class="preset-group" id="gfx-preset-group">
-            <button class="preset-btn" data-preset="low">低</button>
-            <button class="preset-btn" data-preset="medium">中</button>
-            <button class="preset-btn" data-preset="high">高</button>
+          <div class="setting-row">
+            <div class="setting-label">
+              <strong>解析度倍率</strong>
+              <span id="gfx-dpr-val">目前：1.5x</span>
+            </div>
+            <input id="gfx-dpr-slider" class="ui-slider" type="range" min="1" max="2" step="0.25" value="1.5" />
           </div>
         </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong>解析度倍率</strong>
-            <span id="gfx-dpr-val">目前：1.5x</span>
-          </div>
-          <input id="gfx-dpr-slider" class="ui-slider" type="range" min="1" max="2" step="0.25" value="1.5" />
+
+        <div class="settings-panel-card">
+          <div class="panel-card-title">✨ 光影與動態開關</div>
+          <label class="setting-toggle-row">
+            <div class="setting-label"><strong>3D 動態陰影</strong><span>高地建築即時光影</span></div>
+            <input id="gfx-shadows" type="checkbox" class="ui-switch" checked />
+          </label>
+          <label class="setting-toggle-row">
+            <div class="setting-label"><strong>光暗粒子與霧效</strong><span>漂浮光塵與景深霧</span></div>
+            <input id="gfx-particles" type="checkbox" class="ui-switch" checked />
+          </label>
+          <label class="setting-toggle-row">
+            <div class="setting-label"><strong>招式鏡頭震動</strong><span>必殺技與暴擊回饋</span></div>
+            <input id="gfx-shake" type="checkbox" class="ui-switch" checked />
+          </label>
+          <label class="setting-toggle-row">
+            <div class="setting-label"><strong>封面星塵光束</strong><span>動畫封面粒子層</span></div>
+            <input id="gfx-cover-anim" type="checkbox" class="ui-switch" checked />
+          </label>
         </div>
-        <label class="setting-toggle-row">
-          <div class="setting-label">
-            <strong>3D 動態陰影</strong>
-            <span>戰場高地與建築即時光影投射</span>
-          </div>
-          <input id="gfx-shadows" type="checkbox" class="ui-switch" checked />
-        </label>
-        <label class="setting-toggle-row">
-          <div class="setting-label">
-            <strong>光暗粒子與大氣霧效</strong>
-            <span>漂浮光塵、日蝕微粒與景深霧氣</span>
-          </div>
-          <input id="gfx-particles" type="checkbox" class="ui-switch" checked />
-        </label>
-        <label class="setting-toggle-row">
-          <div class="setting-label">
-            <strong>招式震動與衝擊回饋</strong>
-            <span>施放必殺技與暴擊時鏡頭微震</span>
-          </div>
-          <input id="gfx-shake" type="checkbox" class="ui-switch" checked />
-        </label>
-        <label class="setting-toggle-row">
-          <div class="setting-label">
-            <strong>封面動態光粒動畫</strong>
-            <span>主封面日蝕星塵與光束動態層</span>
-          </div>
-          <input id="gfx-cover-anim" type="checkbox" class="ui-switch" checked />
-        </label>
+      </div>
+      <div class="scroll-hint-bar">
+        <button type="button" class="scroll-nav-btn" data-scroll-target="graphics-track" data-dir="-1">◀</button>
+        <span>左右滑動切換「預設解析」與「光影開關」</span>
+        <button type="button" class="scroll-nav-btn" data-scroll-target="graphics-track" data-dir="1">▶</button>
       </div>
     </div>
   </div>
 
-  <!-- Audio / Music Settings & Jukebox Modal -->
+  <!-- Audio / Music Settings & Sakamoto Jukebox Horizontal Scroll Modal -->
   <div id="audio-modal" class="modal-backdrop hidden">
-    <div class="modal-card camp-modal-card sheet-anim">
+    <div class="modal-card sheet-anim">
       <div class="modal-header">
         <h3>🎵 音樂與音效調整</h3>
         <button id="btn-close-audio" class="btn-small">關閉 ✕</button>
       </div>
-      <div class="settings-list">
-        <label class="setting-toggle-row">
-          <div class="setting-label">
-            <strong>全部靜音</strong>
-            <span>一鍵靜音所有背景音樂與音效</span>
+      <div id="audio-track" class="h-scroll-track h-settings-track">
+        <div class="settings-panel-card">
+          <div class="panel-card-title">🎚 音量平衡與試聽</div>
+          <label class="setting-toggle-row">
+            <div class="setting-label"><strong>全部靜音</strong><span>一鍵靜音音樂與音效</span></div>
+            <input id="audio-mute-toggle" type="checkbox" class="ui-switch" />
+          </label>
+          <div class="setting-row">
+            <div class="setting-label"><strong>主音量 (Master)</strong><span id="audio-master-val">85%</span></div>
+            <input id="audio-master-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="85" />
           </div>
-          <input id="audio-mute-toggle" type="checkbox" class="ui-switch" />
-        </label>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong>主音量 (Master)</strong>
-            <span id="audio-master-val">85%</span>
+          <div class="setting-row">
+            <div class="setting-label"><strong>背景音樂 (BGM)</strong><span id="audio-bgm-val">75%</span></div>
+            <input id="audio-bgm-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="75" />
           </div>
-          <input id="audio-master-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="85" />
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong>背景音樂 (BGM)</strong>
-            <span id="audio-bgm-val">75%</span>
+          <div class="setting-row">
+            <div class="setting-label"><strong>戰鬥與介面音效 (SFX)</strong><span id="audio-sfx-val">85%</span></div>
+            <input id="audio-sfx-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="85" />
           </div>
-          <input id="audio-bgm-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="75" />
+          <button id="btn-test-sfx" class="btn-camp-eq" style="width:100%;">🔔 試聽招式與介面音效</button>
         </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong>戰鬥與介面音效 (SFX)</strong>
-            <span id="audio-sfx-val">85%</span>
-          </div>
-          <input id="audio-sfx-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="85" />
+
+        <div class="settings-panel-card">
+          <div class="panel-card-title">🎹 坂本龍一風格・室內樂鋼琴原聲帶</div>
+          <div class="camp-tip">採用毛氈鋼琴泛音、室內樂弦樂長音與立體聲音樂廳殘響即時合成，點擊曲目即可試聽：</div>
+          <div id="jukebox-list" class="jukebox-list"></div>
         </div>
-        <div class="audio-test-row">
-          <button id="btn-test-sfx" class="btn-camp-eq">🔔 試聽招式音效</button>
-        </div>
-        <div class="jukebox-title">🎼 原聲帶即時試聽（點擊切換曲目）</div>
-        <div id="jukebox-list" class="jukebox-list"></div>
+      </div>
+      <div class="scroll-hint-bar">
+        <button type="button" class="scroll-nav-btn" data-scroll-target="audio-track" data-dir="-1">◀</button>
+        <span>左右滑動切換「音量滑桿」與「原聲帶音樂盒」</span>
+        <button type="button" class="scroll-nav-btn" data-scroll-target="audio-track" data-dir="1">▶</button>
       </div>
     </div>
   </div>
 
-  <!-- Art Gallery Modal (美術畫展・概念圖與 HD-2D 立繪鑑賞) -->
+  <!-- Art Gallery Modal -->
   <div id="gallery-modal" class="modal-backdrop hidden">
-    <div class="modal-card camp-modal-card sheet-anim">
+    <div class="modal-card sheet-anim">
       <div class="modal-header">
         <h3>🖼 美術畫展・設定集鑑賞</h3>
         <button id="btn-close-gallery" class="btn-small">關閉 ✕</button>
@@ -348,7 +413,7 @@
     </div>
   </div>
 
-  <!-- Unit Full Stats Modal (opens only when tapping the mini unit card) -->
+  <!-- Unit Full Stats Modal -->
   <div id="stats-modal" class="modal-backdrop hidden">
     <div class="modal-card sheet-anim">
       <div class="modal-header">
@@ -361,20 +426,25 @@
     </div>
   </div>
 
-  <!-- Equipment Quick-Swap Modal -->
+  <!-- Equipment Quick-Swap Horizontal Scroll Modal -->
   <div id="equip-modal" class="modal-backdrop hidden">
     <div class="modal-card sheet-anim">
       <div class="modal-header">
         <h3 id="equip-modal-title">⚔ 點擊即時替換裝備</h3>
         <button id="btn-close-equip" class="btn-small">關閉 ✕</button>
       </div>
-      <div id="equip-list" class="equip-list"></div>
+      <div id="equip-list" class="h-scroll-track h-equip-track"></div>
+      <div class="scroll-hint-bar">
+        <button type="button" class="scroll-nav-btn" data-scroll-target="equip-list" data-dir="-1">◀</button>
+        <span>左右滑動裝備卷軸・點擊即刻換裝</span>
+        <button type="button" class="scroll-nav-btn" data-scroll-target="equip-list" data-dir="1">▶</button>
+      </div>
     </div>
   </div>
 
-  <!-- Mobile Camp / Pre-Battle Prep & Tier-2 Promotion Modal -->
+  <!-- Mobile Camp / Pre-Battle Prep & Tier-2 Promotion Horizontal Scroll Modal -->
   <div id="camp-modal" class="modal-backdrop hidden">
-    <div class="modal-card camp-modal-card sheet-anim">
+    <div class="modal-card sheet-anim">
       <div class="modal-header">
         <div class="camp-title-wrap">
           <h3>🏕 營地整備與轉職</h3>
@@ -384,9 +454,13 @@
       </div>
       <div class="camp-toolbar">
         <button id="btn-camp-story" class="btn-camp-story">📖 播放營地篝火羈絆劇情</button>
-        <div class="camp-tip">戰鬥累積 EXP 自動升級；消耗 1 枚「轉職聖印」即可進階二轉並習得終極奧義（過關＋1 聖印）</div>
       </div>
-      <div id="camp-roster" class="camp-roster"></div>
+      <div id="camp-roster" class="h-scroll-track h-cards-track"></div>
+      <div class="scroll-hint-bar">
+        <button type="button" class="scroll-nav-btn" data-scroll-target="camp-roster" data-dir="-1">◀</button>
+        <span>左右滑動角色卷軸（消耗 1 枚聖印即可二轉）</span>
+        <button type="button" class="scroll-nav-btn" data-scroll-target="camp-roster" data-dir="1">▶</button>
+      </div>
     </div>
   </div>
 

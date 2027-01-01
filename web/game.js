@@ -820,8 +820,8 @@ class EclipseMobileGame {
     if (!btn || !meta) return;
     if (latest) {
       const s = latest.snapshot;
-      const slotLabel = latest.slotKey === "auto" ? "自動存檔" : `存檔槽 ${latest.slotKey.replace("slot_", "")}`;
-      meta.textContent = `${slotLabel} · ${s.stageTitle || s.stageId} · 第 ${s.turnNumber || 1} 回合（${formatSaveTime(s.savedAtMs)}）`;
+      const shortStage = (s.stageTitle || s.stageId).split("：").pop();
+      meta.textContent = `T${s.turnNumber || 1} · ${shortStage}`;
       btn.classList.remove("hidden");
       btn.dataset.slotKey = latest.slotKey;
     } else {
@@ -1244,6 +1244,11 @@ class EclipseMobileGame {
       document.getElementById("system-modal").classList.add("hidden");
       this.openSaveModal();
     };
+    document.getElementById("btn-sys-camp").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("system-modal").classList.add("hidden");
+      this.openCampModal();
+    };
     document.getElementById("btn-sys-graphics").onclick = () => {
       this.audio.playSfx("ui_tap_tile");
       document.getElementById("system-modal").classList.add("hidden");
@@ -1261,6 +1266,29 @@ class EclipseMobileGame {
       document.getElementById("system-modal").classList.add("hidden");
       this.openGalleryModal();
     };
+
+    // Horizontal Scroll ◀ / ▶ Quick-Scroll Arrow Buttons
+    document.querySelectorAll(".scroll-nav-btn").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const target = document.getElementById(btn.dataset.scrollTarget);
+        if (!target) return;
+        this.audio.playSfx("ui_tap_tile");
+        const dir = Number(btn.dataset.dir || 1);
+        const step = Math.max(180, Math.round(target.clientWidth * 0.72));
+        target.scrollBy({ left: dir * step, behavior: "smooth" });
+      };
+    });
+
+    // Tap dimmed backdrop outside any modal sheet to close cleanly
+    document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) {
+          this.audio.playSfx("ui_cancel");
+          backdrop.classList.add("hidden");
+        }
+      });
+    });
     document.getElementById("btn-sys-stages").onclick = () => {
       this.audio.playSfx("ui_tap_tile");
       document.getElementById("system-modal").classList.add("hidden");

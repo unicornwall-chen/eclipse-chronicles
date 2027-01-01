@@ -1,80 +1,228 @@
 /**
- * EclipseAudioManager — Unified Web Audio Framework for Eclipse Chronicles.
+ * EclipseAudioManager — Ryuichi Sakamoto Inspired Cinematic Web Audio Engine.
  *
- * Drop-in Asset Priority:
- *   1. Automatically checks ./assets/audio/bgm/<id>.ogg and ./assets/audio/sfx/<id>.ogg.
- *      As soon as the composer drops real .ogg files in those folders, they play automatically!
- *   2. While real files are not yet added, falls back to a warm JRPG Web Audio synthesizer
- *      (harp/flute/pad/organ/taiko loops & tactile UI/combat/skill SFX).
+ * Musical Direction (坂本龍一風格):
+ *   - Procedural Stereo Concert-Hall Convolver Reverb + Subtle Stereo Delay send
+ *   - Multi-harmonic Felt Piano (柔和毛氈鋼琴: warm fundamental + 2nd/3rd overtones + soft hammer felt filter)
+ *   - Swelling Chamber Strings & Cello Pad (室內樂大提琴與弦樂長音鋪底)
+ *   - Crystalline Celesta / Harmonic Bell overtones (高音水晶泛音)
+ *   - Impressionist / Japanese modal harmonies (D Dorian / Pentatonic add9 / maj7#11 / sus2 with breathing "Ma" rests)
+ *   - Drop-in .ogg support: still auto-plays ./assets/audio/bgm/<id>.ogg if real studio stems are added later.
  */
 
 const MIDI_TO_FREQ = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-const SYNTH_TRACKS = {
+export const BGM_CATALOG = [
+  { id: "bgm_title_eclipse", name: "蝕光序曲・雙日之雨" },
+  { id: "bgm_battle_skirmish", name: "邊境微光・初陣鋼琴" },
+  { id: "bgm_battle_bridge", name: "曙光橋的黃昏弦鳴" },
+  { id: "bgm_boss_kelvin", name: "黑曜導師・蒼穹悲歌" },
+  { id: "bgm_victory_fanfare", name: "雨後破曉・晨曦詩篇" },
+  { id: "bgm_defeat_requiem", name: "白化寂靜・獨奏安魂" }
+];
+
+/**
+ * 16-bar (32-step eighth/quarter breath) Sakamoto-inspired chamber compositions.
+ * null = intentional breath / "Ma" (間 — silence letting reverb bloom).
+ */
+const CHAMBER_SCORES = {
+  // Inspired by Merry Christmas Mr. Lawrence & Energy Flow: D Dorian / Pentatonic add9 luminous piano + warm cello strings
   bgm_title_eclipse: {
-    bpm: 88,
-    leadWave: "triangle",
-    bassWave: "sine",
-    melody: [62, 65, 69, 72, 74, 72, 69, 65, 60, 64, 67, 72, 70, 69, 67, 64],
-    bass:   [50, 50, 50, 50, 48, 48, 48, 48, 46, 46, 46, 46, 45, 45, 45, 45],
-    arp:    [57, 62, 65, 62, 55, 60, 64, 60, 53, 58, 62, 58, 52, 57, 61, 57]
+    stepMs: 420,
+    reverbWet: 0.52,
+    percussion: false,
+    // Poignant pentatonic-add9 melody with breathing rests
+    melody: [
+      74, null, 76, 79,   81, null, 79, 76,
+      74, 72,   69, null, 72, null, 74, null,
+      76, null, 79, 81,   86, null, 81, 79,
+      76, 74,   72, null, 69, null, null, null
+    ],
+    // Sparkling high harmonic counter-notes (celesta / upper piano)
+    bells: [
+      86, null, null, null, null, null, 88, null,
+      81, null, null, null, null, null, 86, null,
+      88, null, null, null, 93, null, null, null,
+      84, null, null, null, 81, null, null, null
+    ],
+    // Flowing felt-piano broken chords (Dm9 -> Bbmaj9 -> C6/9 -> Am11)
+    arp: [
+      62, 69, 64, 69,  65, 69, 64, 69,
+      58, 65, 60, 69,  62, 65, 60, 69,
+      60, 67, 62, 69,  64, 67, 62, 67,
+      57, 64, 60, 67,  64, 67, 69, null
+    ],
+    // Lush chamber string chords triggered every 8 steps (slow swell)
+    chords: {
+      0:  [50, 57, 64, 69], // Dm9
+      8:  [46, 53, 60, 65], // Bbmaj9
+      16: [48, 55, 62, 67], // Csus2/6
+      24: [45, 52, 60, 64]  // Am7
+    }
   },
+
+  // Inspired by "Rain" (The Last Emperor): driving minimal piano ostinato + sweeping emotional strings
   bgm_battle_skirmish: {
-    bpm: 124,
-    leadWave: "triangle",
-    bassWave: "triangle",
-    melody: [69, 72, 74, 76, 74, 72, 71, 69, 67, 71, 74, 76, 79, 76, 74, 71],
-    bass:   [45, 45, 52, 45, 43, 43, 50, 43, 41, 41, 48, 41, 40, 40, 47, 40],
-    arp:    [57, 60, 64, 60, 55, 59, 62, 59, 53, 57, 60, 57, 52, 56, 59, 56]
+    stepMs: 255,
+    reverbWet: 0.42,
+    percussion: "light",
+    melody: [
+      76, null, 79, null,  81, 79, 76, null,
+      74, null, 76, 79,    74, null, 72, null,
+      76, null, 81, null,  83, 81, 79, 76,
+      79, null, 76, 74,    76, null, null, null
+    ],
+    bells: [
+      null, null, 88, null, null, null, null, null,
+      null, null, 86, null, null, null, 84, null,
+      null, null, 93, null, null, null, 91, null,
+      null, null, 88, null, 86, null, null, null
+    ],
+    arp: [
+      64, 67, 71, 67,  64, 67, 71, 67,
+      62, 66, 69, 66,  62, 66, 69, 66,
+      60, 64, 67, 64,  60, 64, 67, 64,
+      59, 62, 66, 62,  64, 67, 71, 67
+    ],
+    chords: {
+      0:  [52, 59, 67, 71], // Em7
+      8:  [50, 57, 66, 69], // Dmaj7
+      16: [48, 55, 64, 67], // Cmaj7
+      24: [47, 54, 62, 66]  // Bm7
+    }
   },
+
+  // Dawn Bridge Dusk: urgent minimalist piano pulses + wide cinematic strings + muffled orchestral heartbeat
   bgm_battle_bridge: {
-    bpm: 136,
-    leadWave: "sawtooth",
-    bassWave: "triangle",
-    melody: [62, 65, 69, 65, 70, 69, 67, 65, 64, 67, 72, 70, 69, 67, 65, 64],
-    bass:   [38, 50, 38, 50, 34, 46, 34, 46, 36, 48, 36, 48, 33, 45, 33, 45],
-    arp:    [50, 57, 62, 57, 46, 53, 58, 53, 48, 55, 60, 55, 45, 52, 57, 52]
+    stepMs: 235,
+    reverbWet: 0.44,
+    percussion: "bridge",
+    melody: [
+      74, null, 77, 79,   81, null, 77, null,
+      76, null, 74, 72,   74, null, null, null,
+      79, null, 81, 84,   86, null, 81, 79,
+      77, 76,   74, 72,   74, null, null, null
+    ],
+    bells: [
+      86, null, null, null, 89, null, null, null,
+      88, null, null, null, 86, null, null, null,
+      91, null, null, null, 93, null, null, null,
+      89, null, null, null, 86, null, null, null
+    ],
+    arp: [
+      50, 62, 65, 69,  50, 62, 65, 69,
+      46, 58, 62, 65,  48, 60, 64, 67,
+      43, 55, 62, 67,  45, 57, 64, 69,
+      46, 58, 65, 69,  45, 57, 61, 67
+    ],
+    chords: {
+      0:  [38, 50, 57, 65], // Dm
+      8:  [46, 53, 62, 65], // Bbmaj7
+      16: [43, 55, 62, 67], // Gm9
+      24: [45, 52, 61, 69]  // A7sus
+    }
   },
+
+  // Boss Kelvin — Inspired by Bibo no Aozora: aching tragic piano & cello counterpoint, dramatic intensity
   bgm_boss_kelvin: {
-    bpm: 146,
-    leadWave: "sawtooth",
-    bassWave: "sawtooth",
-    melody: [64, 67, 71, 72, 71, 67, 66, 64, 63, 66, 71, 74, 72, 71, 67, 66],
-    bass:   [40, 40, 47, 40, 36, 36, 43, 36, 35, 35, 42, 35, 38, 38, 45, 38],
-    arp:    [52, 55, 59, 64, 48, 52, 55, 60, 47, 51, 54, 59, 50, 54, 57, 62]
+    stepMs: 215,
+    reverbWet: 0.48,
+    percussion: "boss",
+    melody: [
+      76, null, 79, 83,   84, null, 83, 79,
+      78, null, 79, 76,   75, null, 76, null,
+      79, null, 83, 86,   88, null, 84, 83,
+      81, 79,   78, 75,   76, null, null, null
+    ],
+    bells: [
+      88, null, null, null, 91, null, null, null,
+      90, null, null, null, 87, null, null, null,
+      91, null, null, null, 96, null, null, null,
+      93, null, 90, null,   88, null, null, null
+    ],
+    arp: [
+      52, 64, 67, 71,  52, 64, 67, 71,
+      48, 60, 64, 71,  47, 59, 63, 66,
+      55, 67, 71, 74,  48, 60, 67, 72,
+      45, 57, 64, 69,  47, 59, 63, 69
+    ],
+    chords: {
+      0:  [40, 52, 59, 67], // Em
+      8:  [48, 55, 64, 71], // Cmaj7
+      16: [43, 55, 62, 71], // Gmaj7
+      24: [47, 54, 63, 69]  // B7
+    }
   },
+
+  // Victory — Inspired by "Aqua": radiant warm major-9th felt piano & gentle sunlit strings
   bgm_victory_fanfare: {
-    bpm: 118,
-    leadWave: "triangle",
-    bassWave: "sine",
-    melody: [65, 69, 72, 77, 76, 72, 74, 77, 79, 77, 76, 74, 72, 74, 76, 77],
-    bass:   [41, 48, 41, 48, 43, 50, 43, 50, 46, 53, 46, 53, 48, 55, 48, 41],
-    arp:    [53, 57, 60, 65, 55, 59, 62, 67, 58, 62, 65, 70, 60, 64, 67, 72]
+    stepMs: 360,
+    reverbWet: 0.54,
+    percussion: false,
+    melody: [
+      77, null, 79, 81,   84, null, 81, 79,
+      77, null, 76, 79,   77, null, null, null,
+      81, null, 84, 86,   89, null, 86, 84,
+      81, 79,   77, 79,   81, null, null, null
+    ],
+    bells: [
+      89, null, null, null, 93, null, null, null,
+      89, null, null, null, 88, null, null, null,
+      93, null, null, null, 96, null, null, null,
+      93, null, 89, null,   89, null, null, null
+    ],
+    arp: [
+      53, 60, 65, 67,  69, 67, 65, 60,
+      55, 62, 67, 69,  71, 69, 67, 62,
+      58, 65, 69, 72,  74, 72, 69, 65,
+      60, 64, 67, 72,  65, 69, 72, null
+    ],
+    chords: {
+      0:  [41, 53, 60, 67], // Fadd9
+      8:  [43, 55, 62, 69], // Gadd9
+      16: [46, 58, 65, 72], // Bbmaj9
+      24: [48, 55, 64, 72]  // Cadd9
+    }
   },
+
+  // Defeat — Fragile solo felt piano in vast concert hall reverb
   bgm_defeat_requiem: {
-    bpm: 66,
-    leadWave: "sine",
-    bassWave: "sine",
-    melody: [62, 60, 58, 57, 55, 57, 58, 55, 53, 55, 57, 53, 52, 50, 50, 50],
-    bass:   [38, 38, 38, 38, 34, 34, 34, 34, 33, 33, 33, 33, 38, 38, 38, 38],
-    arp:    [50, 53, 57, 53, 46, 50, 53, 50, 45, 48, 52, 48, 50, 53, 57, 50]
+    stepMs: 560,
+    reverbWet: 0.65,
+    percussion: false,
+    melody: [
+      74, null, null, 72,   69, null, null, null,
+      67, null, 69, null,   65, null, null, null,
+      64, null, 65, null,   62, null, null, null,
+      60, null, null, 57,   62, null, null, null
+    ],
+    bells: [
+      86, null, null, null, null, null, null, null,
+      null, null, null, null, 81, null, null, null,
+      null, null, null, null, 77, null, null, null,
+      null, null, null, null, 74, null, null, null
+    ],
+    arp: [
+      50, null, 57, null,  62, null, null, null,
+      46, null, 53, null,  58, null, null, null,
+      45, null, 52, null,  57, null, null, null,
+      50, null, 57, null,  62, null, null, null
+    ],
+    chords: {
+      0:  [38, 50, 57, 62],
+      16: [45, 52, 57, 64]
+    }
   }
 };
-
-export const BGM_CATALOG = [
-  { id: "bgm_title_eclipse", name: "蝕光序曲（封面主題曲）" },
-  { id: "bgm_battle_skirmish", name: "邊境哨站・序戰" },
-  { id: "bgm_battle_bridge", name: "曙光橋的蝕影" },
-  { id: "bgm_boss_kelvin", name: "黑曜騎士・宿命決戰" },
-  { id: "bgm_victory_fanfare", name: "破曉凱歌（勝利）" },
-  { id: "bgm_defeat_requiem", name: "黃昏安魂曲（敗北）" }
-];
 
 export class EclipseAudioManager {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
     this.bgmGain = null;
+    this.bgmDry = null;
+    this.bgmWet = null;
+    this.reverbNode = null;
     this.sfxGain = null;
     this.muted = false;
     this.unlocked = false;
@@ -88,18 +236,39 @@ export class EclipseAudioManager {
     this.bgmStep = 0;
     this.fileAudioEl = null;
     this.fileAvailability = new Map();
+    // Flip to true once real studio .ogg stems are placed in assets/audio/bgm & sfx
+    this.useExternalAudioFiles = false;
+  }
+
+  _buildHallImpulse(ctx, seconds = 2.7, decay = 2.6) {
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < length; i++) {
+        const t = i / length;
+        const env = Math.pow(1 - t, decay) * (i < rate * 0.02 ? i / (rate * 0.02) : 1.0);
+        const white = (Math.random() * 2 - 1);
+        // Gentle air absorption lowpass for warm Japanese concert hall tone
+        lp = lp * 0.72 + white * 0.28;
+        data[i] = lp * env * 0.62;
+      }
+    }
+    return impulse;
   }
 
   _applyGains() {
     const now = this.ctx ? this.ctx.currentTime : 0;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.masterVolume * 0.85, now, 0.03);
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.masterVolume * 0.92, now, 0.04);
     }
     if (this.bgmGain && this.ctx) {
-      this.bgmGain.gain.setTargetAtTime(this.bgmVolume * 0.34, now, 0.03);
+      this.bgmGain.gain.setTargetAtTime(this.bgmVolume * 0.78, now, 0.04);
     }
     if (this.sfxGain && this.ctx) {
-      this.sfxGain.gain.setTargetAtTime(this.sfxVolume * 0.68, now, 0.03);
+      this.sfxGain.gain.setTargetAtTime(this.sfxVolume * 0.62, now, 0.03);
     }
     if (this.fileAudioEl) {
       this.fileAudioEl.muted = this.muted;
@@ -133,11 +302,32 @@ export class EclipseAudioManager {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
+
+      // Master compressor for silky, zero-clipping orchestral dynamics
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.008;
+      comp.release.value = 0.22;
+      comp.connect(this.ctx.destination);
+
       this.masterGain = this.ctx.createGain();
-      this.masterGain.connect(this.ctx.destination);
+      this.masterGain.connect(comp);
 
       this.bgmGain = this.ctx.createGain();
       this.bgmGain.connect(this.masterGain);
+
+      this.bgmDry = this.ctx.createGain();
+      this.bgmDry.gain.value = 0.68;
+      this.bgmDry.connect(this.bgmGain);
+
+      this.reverbNode = this.ctx.createConvolver();
+      this.reverbNode.buffer = this._buildHallImpulse(this.ctx, 2.7, 2.5);
+      this.bgmWet = this.ctx.createGain();
+      this.bgmWet.gain.value = 0.48;
+      this.reverbNode.connect(this.bgmWet);
+      this.bgmWet.connect(this.bgmGain);
 
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.connect(this.masterGain);
@@ -157,6 +347,7 @@ export class EclipseAudioManager {
   }
 
   async _checkAssetExists(url) {
+    if (!this.useExternalAudioFiles) return false;
     if (this.fileAvailability.has(url)) return this.fileAvailability.get(url);
     try {
       const res = await fetch(url, { method: "HEAD" });
@@ -190,37 +381,204 @@ export class EclipseAudioManager {
       return;
     }
 
-    // Fallback to warm procedural JRPG soundtrack
     if (this.currentBgmId !== trackId || !this.ctx) return;
-    const track = SYNTH_TRACKS[trackId] || SYNTH_TRACKS.bgm_battle_skirmish;
+    const score = CHAMBER_SCORES[trackId] || CHAMBER_SCORES.bgm_title_eclipse;
     this.bgmStep = 0;
-    const stepMs = (60 / track.bpm) * 500; // Eighth-note pulse
+
+    if (this.bgmWet && this.ctx) {
+      this.bgmWet.gain.setTargetAtTime(score.reverbWet ?? 0.48, this.ctx.currentTime, 0.15);
+    }
 
     const tick = () => {
       if (!this.ctx || this.currentBgmId !== trackId) return;
       if (this.ctx.state === "running" && !this.muted) {
-        const i = this.bgmStep % track.melody.length;
-        const now = this.ctx.currentTime;
-        const dur = stepMs / 1000;
+        const i = this.bgmStep % score.melody.length;
+        // Subtle human rubato jitter (+/- 12ms) so piano phrasing breathes naturally
+        const jitter = (Math.random() - 0.5) * 0.016;
+        const now = this.ctx.currentTime + 0.02 + jitter;
+        const stepSec = score.stepMs / 1000;
 
-        // Warm filtered lead
-        this._synthNote(MIDI_TO_FREQ(track.melody[i]), now, dur * 0.85, track.leadWave, 0.24, 1500, this.bgmGain);
-        // Gentle harp arpeggio
-        this._synthNote(MIDI_TO_FREQ(track.arp[i]), now, dur * 0.55, "triangle", 0.14, 2400, this.bgmGain);
-        // Bass anchor on downbeats
-        if (i % 2 === 0) {
-          this._synthNote(MIDI_TO_FREQ(track.bass[i]), now, dur * 1.7, track.bassWave, 0.28, 520, this.bgmGain);
+        // 1. Expressive Felt Piano Lead Melody
+        const mel = score.melody[i];
+        if (mel !== null && mel !== undefined) {
+          const vel = (i % 4 === 0 ? 0.28 : 0.21) * (0.92 + Math.random() * 0.14);
+          this._playFeltPiano(MIDI_TO_FREQ(mel), now, stepSec * 3.6, vel, 1.0);
         }
-        // Soft orchestral pulse drum in battle tracks
-        if (track.bpm >= 120 && (i % 4 === 0 || (track.bpm >= 140 && i % 4 === 2))) {
-          this._synthKick(now, 0.22, this.bgmGain);
+
+        // 2. Soft Felt Piano Inner Arpeggio
+        const arp = score.arp[i];
+        if (arp !== null && arp !== undefined) {
+          const vel = (i % 4 === 0 ? 0.14 : 0.105) * (0.9 + Math.random() * 0.15);
+          this._playFeltPiano(MIDI_TO_FREQ(arp), now, stepSec * 2.8, vel, 0.65);
+        }
+
+        // 3. Delicate High Harmonic Bell / Celesta resonance (Sakamoto sparkle)
+        const bell = score.bells?.[i];
+        if (bell !== null && bell !== undefined) {
+          this._playCelestaHarmonic(MIDI_TO_FREQ(bell), now + 0.015, stepSec * 4.2, 0.075);
+        }
+
+        // 4. Lush Swelling Chamber Strings & Cello Pad
+        const chord = score.chords?.[i];
+        if (chord) {
+          const padDur = stepSec * 8.6;
+          chord.forEach((note, idx) => {
+            const amp = idx === 0 ? 0.11 : 0.068;
+            this._playChamberString(MIDI_TO_FREQ(note), now, padDur, amp);
+          });
+        }
+
+        // 5. Restrained Orchestral Pulse Percussion (only in battle scenes)
+        if (score.percussion === "light" && i % 8 === 0) {
+          this._playSoftTimpani(now, 62, 0.16);
+        } else if (score.percussion === "bridge" && (i % 8 === 0 || i % 8 === 6)) {
+          this._playSoftTimpani(now, i % 8 === 0 ? 58 : 73, 0.22);
+        } else if (score.percussion === "boss" && (i % 4 === 0 || i % 8 === 6)) {
+          this._playSoftTimpani(now, i % 8 === 0 ? 55 : 68, i % 4 === 0 ? 0.26 : 0.17);
         }
       }
       this.bgmStep += 1;
     };
 
     tick();
-    this.bgmTimer = setInterval(tick, stepMs);
+    this.bgmTimer = setInterval(tick, score.stepMs);
+  }
+
+  /**
+   * Felt Piano Voice (毛氈鋼琴):
+   * Warm sine fundamental + softly detuned 2nd & 3rd partials + muffled felt lowpass envelope,
+   * routed to both Dry & Stereo Concert Hall Reverb!
+   */
+  _playFeltPiano(freq, start, dur, vel = 0.24, brightness = 1.0) {
+    const out = this.ctx.createGain();
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    const startCut = Math.min(4200, freq * (3.6 * brightness + 1.2));
+    const endCut = Math.max(380, freq * 1.45);
+    filter.frequency.setValueAtTime(startCut, start);
+    filter.frequency.exponentialRampToValueAtTime(endCut, start + dur * 0.72);
+    filter.Q.value = 0.7;
+
+    // Gentle felt hammer attack -> natural exponential piano sustain tail
+    out.gain.setValueAtTime(0.0001, start);
+    out.gain.linearRampToValueAtTime(vel, start + 0.018);
+    out.gain.exponentialRampToValueAtTime(vel * 0.42, start + 0.24);
+    out.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    // Partial 1: Fundamental warm sine/triangle blend
+    const o1 = this.ctx.createOscillator();
+    o1.type = "triangle";
+    o1.frequency.setValueAtTime(freq, start);
+
+    // Partial 2: Soft octave harmonic slightly detuned for organic acoustic richness
+    const o2 = this.ctx.createOscillator();
+    const g2 = this.ctx.createGain();
+    o2.type = "sine";
+    o2.frequency.setValueAtTime(freq * 2.001, start);
+    g2.gain.value = 0.28 * brightness;
+
+    // Partial 3: Subtle 3rd harmonic shimmer that decays quickly
+    const o3 = this.ctx.createOscillator();
+    const g3 = this.ctx.createGain();
+    o3.type = "sine";
+    o3.frequency.setValueAtTime(freq * 2.998, start);
+    g3.gain.setValueAtTime(0.11 * brightness, start);
+    g3.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+
+    o1.connect(filter);
+    o2.connect(g2); g2.connect(filter);
+    o3.connect(g3); g3.connect(filter);
+
+    filter.connect(out);
+    out.connect(this.bgmDry);
+    out.connect(this.reverbNode);
+
+    const stopAt = start + dur + 0.05;
+    o1.start(start); o1.stop(stopAt);
+    o2.start(start); o2.stop(stopAt);
+    o3.start(start); o3.stop(stopAt);
+  }
+
+  /**
+   * Swelling Chamber String / Cello Voice:
+   * Twin gently detuned sawtooth oscillators smoothed through a warm lowpass filter with slow bowed attack.
+   */
+  _playChamberString(freq, start, dur, amp = 0.08) {
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(Math.min(1350, freq * 2.8), start);
+    filter.frequency.linearRampToValueAtTime(Math.min(1650, freq * 3.4), start + dur * 0.45);
+    filter.frequency.linearRampToValueAtTime(Math.min(950, freq * 2.0), start + dur);
+    filter.Q.value = 0.8;
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.linearRampToValueAtTime(amp, start + Math.min(0.85, dur * 0.32));
+    env.gain.setValueAtTime(amp * 0.9, start + dur * 0.68);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    const o1 = this.ctx.createOscillator();
+    const o2 = this.ctx.createOscillator();
+    o1.type = "sawtooth";
+    o2.type = "sawtooth";
+    o1.frequency.setValueAtTime(freq * 0.997, start);
+    o2.frequency.setValueAtTime(freq * 1.003, start);
+
+    o1.connect(filter);
+    o2.connect(filter);
+    filter.connect(env);
+    env.connect(this.bgmDry);
+    env.connect(this.reverbNode);
+
+    const stopAt = start + dur + 0.08;
+    o1.start(start); o1.stop(stopAt);
+    o2.start(start); o2.stop(stopAt);
+  }
+
+  /**
+   * Crystalline High Celesta / Glass Harmonic Voice
+   */
+  _playCelestaHarmonic(freq, start, dur, amp = 0.07) {
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.linearRampToValueAtTime(amp, start + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    const osc = this.ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, start);
+
+    osc.connect(env);
+    env.connect(this.reverbNode);
+    env.connect(this.bgmDry);
+    osc.start(start);
+    osc.stop(start + dur + 0.05);
+  }
+
+  /**
+   * Warm Muffled Orchestral Timpani / Taiko Heartbeat
+   */
+  _playSoftTimpani(start, pitchHz = 60, amp = 0.22) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const env = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(pitchHz * 1.35, start);
+    osc.frequency.exponentialRampToValueAtTime(pitchHz, start + 0.14);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(220, start);
+
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.linearRampToValueAtTime(amp, start + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+
+    osc.connect(filter);
+    filter.connect(env);
+    env.connect(this.bgmDry);
+    env.connect(this.reverbNode);
+    osc.start(start);
+    osc.stop(start + 0.46);
   }
 
   stopBgm() {
@@ -242,7 +600,7 @@ export class EclipseAudioManager {
     const fileUrl = `./assets/audio/sfx/${sfxId}.ogg`;
     if (await this._checkAssetExists(fileUrl)) {
       const el = new Audio(fileUrl);
-      el.volume = 0.65;
+      el.volume = Math.max(0, Math.min(1, this.masterVolume * this.sfxVolume * 0.85));
       el.play().catch(() => {});
       return;
     }
@@ -250,72 +608,84 @@ export class EclipseAudioManager {
     const now = this.ctx.currentTime;
     switch (sfxId) {
       case "ui_tap_tile":
-        this._synthNote(580, now, 0.06, "triangle", 0.28, 2200, this.sfxGain, 760);
+        // Soft crystalline glass chime
+        this._synthNote(880, now, 0.09, "sine", 0.18, 2800, this.sfxGain, 1174.6);
         break;
       case "ui_confirm":
-        this._synthNote(523.25, now, 0.09, "triangle", 0.3, 2800, this.sfxGain);
-        this._synthNote(783.99, now + 0.06, 0.14, "sine", 0.32, 3200, this.sfxGain);
+        // Warm piano-like fifth chime (D5 -> A5)
+        this._synthNote(587.33, now, 0.16, "sine", 0.22, 2600, this.sfxGain);
+        this._synthNote(880.0, now + 0.055, 0.24, "triangle", 0.22, 3200, this.sfxGain);
         break;
       case "ui_cancel":
-        this._synthNote(390, now, 0.09, "triangle", 0.25, 1400, this.sfxGain, 260);
+        this._synthNote(440, now, 0.11, "sine", 0.18, 1400, this.sfxGain, 329.6);
         break;
       case "ui_equip_swap":
-        this._synthNote(620, now, 0.07, "sawtooth", 0.18, 2600, this.sfxGain, 980);
-        this._synthNote(880, now + 0.07, 0.12, "triangle", 0.25, 3000, this.sfxGain);
+        this._synthNote(659.25, now, 0.09, "triangle", 0.18, 2600, this.sfxGain, 987.77);
+        this._synthNote(1174.6, now + 0.06, 0.18, "sine", 0.2, 3400, this.sfxGain);
         break;
       case "ui_phase_player":
-        [523.25, 659.25, 783.99].forEach((f, idx) => this._synthNote(f, now + idx * 0.07, 0.22, "triangle", 0.28, 2400, this.sfxGain));
+        [587.33, 739.99, 880.0, 1174.66].forEach((f, idx) =>
+          this._synthNote(f, now + idx * 0.065, 0.34, "sine", 0.22, 3200, this.sfxGain)
+        );
         break;
       case "ui_phase_enemy":
-        this._synthKick(now, 0.5, this.sfxGain);
-        this._synthNote(146.8, now + 0.05, 0.35, "sawtooth", 0.26, 480, this.sfxGain, 110);
+        this._synthKick(now, 0.42, this.sfxGain);
+        this._synthNote(146.8, now + 0.04, 0.38, "triangle", 0.24, 520, this.sfxGain, 110);
         break;
       case "combat_step":
-        this._synthNote(160 + Math.random() * 40, now, 0.055, "triangle", 0.22, 650, this.sfxGain, 95);
+        this._synthNote(155 + Math.random() * 35, now, 0.05, "triangle", 0.18, 520, this.sfxGain, 90);
         break;
       case "combat_hit_normal":
-        this._synthNoise(now, 0.11, 0.38, 1200);
-        this._synthKick(now, 0.42, this.sfxGain);
+        this._synthNoise(now, 0.11, 0.34, 1200);
+        this._synthKick(now, 0.4, this.sfxGain);
         break;
       case "combat_hit_crit":
-        this._synthNoise(now, 0.16, 0.52, 2400);
-        this._synthKick(now, 0.55, this.sfxGain);
-        this._synthNote(1046.5, now + 0.02, 0.22, "sawtooth", 0.28, 3600, this.sfxGain, 1568);
+        this._synthNoise(now, 0.16, 0.46, 2400);
+        this._synthKick(now, 0.52, this.sfxGain);
+        this._synthNote(1174.66, now + 0.02, 0.26, "triangle", 0.26, 3800, this.sfxGain, 1760);
         break;
       case "combat_unit_ko":
-        this._synthNote(320, now, 0.42, "sawtooth", 0.25, 900, this.sfxGain, 85);
+        this._synthNote(293.66, now, 0.46, "triangle", 0.24, 780, this.sfxGain, 82);
         break;
       case "skill_holy_slash":
       case "holy_slash":
-        this._synthNoise(now, 0.14, 0.32, 3200);
-        [659.25, 987.77, 1318.5].forEach((f, idx) => this._synthNote(f, now + idx * 0.04, 0.22, "triangle", 0.28, 4200, this.sfxGain));
+        this._synthNoise(now, 0.13, 0.28, 3200);
+        [587.33, 880.0, 1174.66].forEach((f, idx) =>
+          this._synthNote(f, now + idx * 0.045, 0.28, "triangle", 0.24, 4200, this.sfxGain)
+        );
         break;
       case "skill_radiant_pillar":
       case "radiant_pillar":
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => this._synthNote(f, now + idx * 0.05, 0.45, "sine", 0.3, 4000, this.sfxGain));
+        [587.33, 739.99, 880.0, 1174.66, 1479.98].forEach((f, idx) =>
+          this._synthNote(f, now + idx * 0.05, 0.48, "sine", 0.24, 4200, this.sfxGain)
+        );
         break;
       case "skill_shadow_step":
       case "shadow_slash":
-        this._synthNoise(now, 0.16, 0.42, 1800);
-        this._synthNote(480, now, 0.18, "sawtooth", 0.28, 1600, this.sfxGain, 140);
+        this._synthNoise(now, 0.15, 0.38, 1700);
+        this._synthNote(440, now, 0.2, "sawtooth", 0.22, 1300, this.sfxGain, 130);
         break;
       case "skill_dark_nova":
       case "dark_nova":
-        this._synthKick(now, 0.6, this.sfxGain);
-        this._synthNoise(now + 0.04, 0.28, 0.45, 750);
-        this._synthNote(180, now, 0.4, "sawtooth", 0.3, 620, this.sfxGain, 62);
+        this._synthKick(now, 0.55, this.sfxGain);
+        this._synthNoise(now + 0.04, 0.28, 0.4, 720);
+        this._synthNote(165, now, 0.42, "sawtooth", 0.25, 580, this.sfxGain, 58);
         break;
       case "skill_starfall":
       case "starfall":
-        [1174.6, 987.7, 783.9, 1318.5].forEach((f, idx) => this._synthNote(f, now + idx * 0.06, 0.24, "sine", 0.26, 4800, this.sfxGain));
-        this._synthNoise(now + 0.18, 0.18, 0.3, 2800);
+        [1318.5, 1174.6, 880.0, 1479.9].forEach((f, idx) =>
+          this._synthNote(f, now + idx * 0.065, 0.28, "sine", 0.22, 4800, this.sfxGain)
+        );
+        this._synthNoise(now + 0.18, 0.16, 0.26, 2600);
         break;
       case "skill_heal_aura":
       case "heal_aura":
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => this._synthNote(f, now + idx * 0.055, 0.26, "sine", 0.24, 3800, this.sfxGain));
+        [587.33, 739.99, 880.0, 1174.66, 1318.5].forEach((f, idx) =>
+          this._synthNote(f, now + idx * 0.06, 0.32, "sine", 0.22, 3800, this.sfxGain)
+        );
         break;
       default:
-        this._synthNote(520, now, 0.08, "triangle", 0.22, 1800, this.sfxGain);
+        this._synthNote(587.33, now, 0.1, "sine", 0.18, 2200, this.sfxGain);
     }
   }
 
@@ -331,28 +701,28 @@ export class EclipseAudioManager {
     filter.frequency.setValueAtTime(cutoff, start);
 
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(vol, start + 0.015);
+    gain.gain.linearRampToValueAtTime(vol, start + 0.014);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(dest);
     osc.start(start);
-    osc.stop(start + dur + 0.02);
+    osc.stop(start + dur + 0.03);
   }
 
   _synthKick(start, vol, dest) {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(145, start);
-    osc.frequency.exponentialRampToValueAtTime(42, start + 0.14);
+    osc.frequency.setValueAtTime(132, start);
+    osc.frequency.exponentialRampToValueAtTime(42, start + 0.15);
     gain.gain.setValueAtTime(vol, start);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
     osc.connect(gain);
     gain.connect(dest);
     osc.start(start);
-    osc.stop(start + 0.18);
+    osc.stop(start + 0.2);
   }
 
   _synthNoise(start, dur, vol, cutoff) {
