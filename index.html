@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>蝕光紀元：聖影戰記 — 手機版 2.5D 戰棋試玩</title>
+  <title>蝕光紀元：聖影戰記 — ECLIPSE CHRONICLES</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Sans+TC:wght@400;600;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./web/style.css" />
   <script type="importmap">
     {
@@ -17,26 +20,69 @@
   </script>
 </head>
 <body>
+  <!-- Hidden SVG Symbol Sprite Sheet (Crisp Console / JRPG Hairline Iconography) -->
+  <svg class="svg-defs" aria-hidden="true">
+    <defs>
+      <symbol id="ico-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5z" fill="currentColor"/></symbol>
+      <symbol id="ico-swords" viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-save" viewBox="0 0 24 24"><path d="M12 2l7 7-7 13-7-13 7-7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 6v10M8.5 9.5L12 13l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+      <symbol id="ico-camp" viewBox="0 0 24 24"><path d="M12 3L3 20h18L12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 12l-3.2 8h6.4L12 12z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-display" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+      <symbol id="ico-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+      <symbol id="ico-gallery" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9.5" r="1.5" fill="currentColor"/><path d="M21 15l-5-5-6 6-3-3-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="ico-sound" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="ico-mute" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 9l-6 6M16 9l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="ico-eye" viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+      <symbol id="ico-move" viewBox="0 0 24 24"><path d="M12 2l3 4H9l3-4zM12 22l3-4H9l3 4zM2 12l4-3v6l-4-3zM22 12l-4-3v6l4-3z" fill="currentColor"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/></symbol>
+      <symbol id="ico-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 20v-7a4 4 0 00-4-4H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="ico-skill" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-shield" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5.2-3.4 9.2-8 10-4.6-.8-8-4.8-8-10V6l8-4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-wait" viewBox="0 0 24 24"><path d="M6 2h12M6 22h12M7 2v5l5 5-5 5v5M17 2v5l-5 5 5 5v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-pan" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-orbit" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.6-6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M21 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-rot-l" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1114.2 5M4 7v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-rot-r" viewBox="0 0 24 24"><path d="M20 12a8 8 0 10-14.2 5M20 7v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="ico-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h5v17H6a2 2 0 00-2 2V5zM20 5a2 2 0 00-2-2h-5v17h5a2 2 0 012 2V5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-chev-l" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    </defs>
+  </svg>
+
   <div id="canvas-container"></div>
   <div id="floating-layer"></div>
   <div id="toast-msg" class="toast-msg hidden"></div>
 
-  <!-- Animated Title Cover & Horizontal Scroll JRPG Menu -->
+  <!-- ========================================================
+       PS5 / HD-2D ANIMATED COVER & HORIZONTAL CONSOLE RIBBON
+       ======================================================== -->
   <div id="title-screen" class="title-screen">
     <div class="title-art-backdrop"></div>
     <canvas id="title-fx-canvas" class="title-fx-canvas"></canvas>
     <div class="title-vignette"></div>
 
-    <!-- Top Quick Controls on Cover -->
+    <!-- Minimalist Console Top Header -->
     <div class="title-top-bar">
-      <span class="version-pill">HD-2D · CH.1 完整試玩版</span>
+      <div class="title-edition-tag">
+        <span class="edition-dot"></span>
+        <span>CHAPTER I · HD-2D EDITION</span>
+      </div>
       <div class="title-top-actions">
-        <button id="btn-title-toggle-menu" class="cover-chip-btn hidden" aria-label="隱藏或顯示選單">👁 純賞封面</button>
-        <button id="btn-title-mute" class="cover-chip-btn" aria-label="音樂開關">🔊</button>
+        <button id="btn-title-toggle-menu" class="console-ghost-btn hidden" aria-label="純賞封面或顯示選單">
+          <svg class="ico"><use href="#ico-eye"/></svg>
+          <span id="title-toggle-lbl">純賞</span>
+        </button>
+        <button id="btn-title-mute" class="console-ghost-btn icon-only" aria-label="音樂開關">
+          <svg class="ico"><use id="title-mute-use" href="#ico-sound"/></svg>
+        </button>
       </div>
     </div>
 
-    <!-- Animated Solar Eclipse Crest & Shimmering Title Logo -->
+    <!-- Center-Upper Emblem & Serif Logo -->
     <div id="title-hero-block" class="title-hero-block">
       <div class="eclipse-crest">
         <div class="crest-orbit crest-orbit-outer"></div>
@@ -45,11 +91,12 @@
         <div class="crest-sun"></div>
         <div class="crest-moon"></div>
       </div>
-      <div class="title-kicker">ECLIPSE CHRONICLES · 2.5D TACTICAL SRPG</div>
+      <div class="title-kicker">ECLIPSE CHRONICLES</div>
       <h1 class="game-title">蝕光紀元：聖影戰記</h1>
-      <p class="game-subtitle">光與暗交蝕的雙日戰記 · 手機觸控 2.5D 戰棋</p>
+      <div class="title-ornament"><span></span><i>✦</i><span></span></div>
+      <p class="game-subtitle">雙日交蝕的宿命戰棋 · TACTICAL RPG</p>
 
-      <!-- Animated HD-2D Hero Showcase Strip -->
+      <!-- Refined Framed Character Medallions -->
       <div class="hero-strip">
         <div class="hero-chip light" style="--d:0s"><img src="./assets/portraits/hero_paladin.png?v=hd2d3" alt="萊恩" /></div>
         <div class="hero-chip light" style="--d:0.25s"><img src="./assets/portraits/priestess_light.png?v=hd2d3" alt="瑟拉菲娜" /></div>
@@ -59,107 +106,151 @@
       </div>
     </div>
 
-    <!-- Phase 1: Tap-to-Enter Cover Prompt -->
+    <!-- Phase 1: Console Press-Start Prompt -->
     <div id="cover-tap-prompt" class="cover-tap-prompt">
-      <div class="tap-prompt-pill">✦ 輕觸畫面展開卷軸選單 · TAP TO START ✦</div>
-      <div class="tap-prompt-sub">建議開啟聲音，聆聽坂本龍一風格鋼琴弦樂原創配樂</div>
+      <div class="tap-prompt-line">
+        <span class="prompt-diamond">◆</span>
+        <span>TAP TO START · 輕觸進入主選單</span>
+        <span class="prompt-diamond">◆</span>
+      </div>
+      <div class="tap-prompt-sub">建議佩戴耳機，聆聽室內樂鋼琴與弦樂原聲帶</div>
     </div>
 
-    <!-- Phase 2: Horizontal Scroll-Banner JRPG Main Menu (日系橫向卷軸主選單) -->
-    <nav id="animated-main-menu" class="scroll-menu-shell hidden" aria-label="遊戲主選單">
-      <div class="scroll-roller scroll-roller-left"></div>
-      <div class="scroll-body">
+    <!-- Phase 2: PS5 / HD-2D Horizontal Scroll Command Ribbon -->
+    <nav id="animated-main-menu" class="console-ribbon-dock hidden" aria-label="遊戲主選單">
+      <div class="ribbon-rail-top"></div>
+      <div class="ribbon-inner">
+        <button type="button" class="ribbon-arrow" data-scroll-target="main-menu-track" data-dir="-1" aria-label="向左滑動">
+          <svg class="ico"><use href="#ico-chev-l"/></svg>
+        </button>
+
         <div id="main-menu-track" class="h-scroll-track main-menu-track">
-          <button id="btn-menu-continue" class="scroll-card scroll-card-gold hidden" style="--i:0">
+          <button id="btn-menu-continue" class="blade-card blade-gold hidden" style="--i:0">
             <span class="menu-btn-shine"></span>
-            <span class="scroll-card-ico">▶</span>
-            <span class="scroll-card-lbl">繼續冒險</span>
-            <span id="continue-meta" class="scroll-card-sub">讀取最近存檔</span>
+            <span class="blade-kicker">CONTINUE</span>
+            <svg class="blade-ico"><use href="#ico-play"/></svg>
+            <span class="blade-lbl">繼續冒險</span>
+            <span id="continue-meta" class="blade-sub">讀取存檔</span>
           </button>
 
-          <button id="btn-menu-stages" class="scroll-card scroll-card-primary" style="--i:1">
+          <button id="btn-menu-stages" class="blade-card blade-accent" style="--i:1">
             <span class="menu-btn-shine"></span>
-            <span class="scroll-card-ico">⚔</span>
-            <span class="scroll-card-lbl">開始戰役</span>
-            <span class="scroll-card-sub">三尺度關卡</span>
+            <span class="blade-kicker">CAMPAIGN</span>
+            <svg class="blade-ico"><use href="#ico-swords"/></svg>
+            <span class="blade-lbl">出擊戰役</span>
+            <span class="blade-sub">三尺度戰場</span>
           </button>
 
-          <button id="btn-title-save" class="scroll-card" style="--i:2">
-            <span class="scroll-card-ico">💾</span>
-            <span class="scroll-card-lbl">存檔讀檔</span>
-            <span class="scroll-card-sub">自動＋三槽</span>
+          <button id="btn-title-save" class="blade-card" style="--i:2">
+            <span class="blade-kicker">ARCHIVE</span>
+            <svg class="blade-ico"><use href="#ico-save"/></svg>
+            <span class="blade-lbl">存檔管理</span>
+            <span class="blade-sub">自動＋三槽</span>
           </button>
 
-          <button id="btn-title-camp" class="scroll-card" style="--i:3">
-            <span class="scroll-card-ico">🏕</span>
-            <span class="scroll-card-lbl">營地轉職</span>
-            <span class="scroll-card-sub">二轉與羈絆</span>
+          <button id="btn-title-camp" class="blade-card" style="--i:3">
+            <span class="blade-kicker">CAMP</span>
+            <svg class="blade-ico"><use href="#ico-camp"/></svg>
+            <span class="blade-lbl">營地轉職</span>
+            <span class="blade-sub">二轉與羈絆</span>
           </button>
 
-          <button id="btn-title-graphics" class="scroll-card" style="--i:4">
-            <span class="scroll-card-ico">🎨</span>
-            <span class="scroll-card-lbl">畫質調整</span>
-            <span class="scroll-card-sub">光影與解析</span>
+          <button id="btn-title-graphics" class="blade-card" style="--i:4">
+            <span class="blade-kicker">DISPLAY</span>
+            <svg class="blade-ico"><use href="#ico-display"/></svg>
+            <span class="blade-lbl">畫質設定</span>
+            <span class="blade-sub">1080p 光影</span>
           </button>
 
-          <button id="btn-title-audio" class="scroll-card" style="--i:5">
-            <span class="scroll-card-ico">🎵</span>
-            <span class="scroll-card-lbl">音樂調整</span>
-            <span class="scroll-card-sub">鋼琴弦樂盒</span>
+          <button id="btn-title-audio" class="blade-card" style="--i:5">
+            <span class="blade-kicker">SOUND</span>
+            <svg class="blade-ico"><use href="#ico-music"/></svg>
+            <span class="blade-lbl">音樂調整</span>
+            <span class="blade-sub">原聲音樂盒</span>
           </button>
 
-          <button id="btn-title-gallery" class="scroll-card scroll-card-purple" style="--i:6">
-            <span class="scroll-card-ico">🖼</span>
-            <span class="scroll-card-lbl">美術畫展</span>
-            <span class="scroll-card-sub">立繪與設定</span>
+          <button id="btn-title-gallery" class="blade-card blade-violet" style="--i:6">
+            <span class="blade-kicker">GALLERY</span>
+            <svg class="blade-ico"><use href="#ico-gallery"/></svg>
+            <span class="blade-lbl">美術畫展</span>
+            <span class="blade-sub">設定與立繪</span>
           </button>
         </div>
-        <div class="scroll-hint-bar">
-          <button type="button" class="scroll-nav-btn" data-scroll-target="main-menu-track" data-dir="-1" aria-label="向左捲動">◀</button>
-          <span>左右滑動橫向卷軸選擇項目</span>
-          <button type="button" class="scroll-nav-btn" data-scroll-target="main-menu-track" data-dir="1" aria-label="向右捲動">▶</button>
-        </div>
+
+        <button type="button" class="ribbon-arrow" data-scroll-target="main-menu-track" data-dir="1" aria-label="向右滑動">
+          <svg class="ico"><use href="#ico-chev-r"/></svg>
+        </button>
       </div>
-      <div class="scroll-roller scroll-roller-right"></div>
+      <div class="ribbon-rail-bottom">
+        <span>SLIDE HORIZONTALLY · 左右滑動卷軸</span>
+      </div>
     </nav>
   </div>
 
-  <!-- Ultra-Slim Single-Row Top Bar (~36px) -->
-  <header id="top-bar" class="hidden">
-    <select id="stage-select" class="stage-select" aria-label="切換關卡"></select>
-    <span id="turn-badge" class="badge badge-turn">T1</span>
-    <span id="phase-badge" class="badge badge-player">我方</span>
-    <button id="btn-camp" class="btn-icon-top" aria-label="營地整備與轉職" title="營地整備／轉職">🏕</button>
-    <button id="btn-sys-menu" class="btn-icon-top" aria-label="系統選單（存檔／畫質／音樂）" title="系統選單">⚙</button>
-    <button id="btn-mute" class="btn-mute" aria-label="音樂音效開關" title="音樂音效開關">🔊</button>
-    <button id="btn-end-turn" class="btn-end-turn">結束回合</button>
+  <!-- ========================================================
+       CONSOLE BATTLEFIELD HUD (No Native <select>, Zero Clutter)
+       ======================================================== -->
+  <header id="top-bar" class="hud-top-bar hidden">
+    <!-- Left: Turn & Stage Plate (Tapping opens Stage Select cleanly) -->
+    <button id="btn-stage-plate" class="stage-plate" aria-label="切換關卡">
+      <div class="stage-plate-meta">
+        <span id="turn-badge" class="turn-num">TURN 01</span>
+        <span id="phase-badge" class="phase-tag phase-player">我方回合</span>
+      </div>
+      <div id="stage-name-display" class="stage-plate-title">序章：邊境哨站遭遇戰</div>
+    </button>
+
+    <!-- Right: Minimalist Console Action Cluster -->
+    <div class="hud-top-actions">
+      <button id="btn-camp" class="hud-circle-btn" aria-label="營地整備與轉職" title="營地整備">
+        <svg class="ico"><use href="#ico-camp"/></svg>
+        <span id="camp-seal-dot" class="seal-pip"></span>
+      </button>
+      <button id="btn-sys-menu" class="hud-circle-btn" aria-label="系統選單" title="系統選單">
+        <svg class="ico"><use href="#ico-gear"/></svg>
+      </button>
+      <button id="btn-mute" class="hud-circle-btn" aria-label="音樂音效開關" title="靜音切換">
+        <svg class="ico"><use id="hud-mute-use" href="#ico-sound"/></svg>
+      </button>
+      <button id="btn-end-turn" class="btn-end-turn">結束回合</button>
+    </div>
   </header>
 
-  <!-- Right-Edge Camera Cluster (Slim) -->
+  <!-- Right-Edge Slim Camera Rail -->
   <div id="cam-controls" class="cam-controls hidden">
-    <button id="btn-cam-mode" class="cam-btn" title="切換單指平移／單指旋轉">✋</button>
-    <button id="btn-rot-left" class="cam-btn" aria-label="向左旋轉">⟲</button>
-    <button id="btn-rot-right" class="cam-btn" aria-label="向右旋轉">⟳</button>
-    <button id="btn-focus-unit" class="cam-btn" aria-label="切換下一位我方角色">🎯</button>
+    <button id="btn-cam-mode" class="cam-btn" aria-label="切換單指平移或旋轉" title="平移／旋轉">
+      <svg class="ico"><use id="cam-mode-use" href="#ico-pan"/></svg>
+    </button>
+    <button id="btn-rot-left" class="cam-btn" aria-label="向左旋轉">
+      <svg class="ico"><use href="#ico-rot-l"/></svg>
+    </button>
+    <button id="btn-rot-right" class="cam-btn" aria-label="向右旋轉">
+      <svg class="ico"><use href="#ico-rot-r"/></svg>
+    </button>
+    <button id="btn-focus-unit" class="cam-btn" aria-label="鎖定下一位我方角色">
+      <svg class="ico"><use href="#ico-target"/></svg>
+    </button>
   </div>
 
-  <!-- Skill Name Cut-In Banner -->
+  <!-- Skill Name Cut-In Banner (Cinematic Console Flash) -->
   <div id="skill-cutin" class="skill-cutin hidden">
     <img id="cutin-portrait" class="cutin-portrait" alt="施法者" />
     <div class="cutin-text">
       <div id="cutin-caster" class="cutin-caster">萊恩 · 聖殿騎士</div>
-      <div id="cutin-name" class="cutin-name">☀ 聖光斬 ☀</div>
+      <div id="cutin-name" class="cutin-name">聖光斬</div>
     </div>
   </div>
 
-  <!-- Bottom-Left: Compact Floating Mini Unit Card + Terrain Tag -->
+  <!-- Bottom-Left: Console Tactical Unit Plate -->
   <aside id="mini-unit-card" class="mini-unit-card hidden">
     <div class="mini-unit-row" id="btn-open-unit-detail">
-      <img id="unit-portrait" class="portrait-img" alt="頭像" />
+      <div class="portrait-frame">
+        <img id="unit-portrait" class="portrait-img" alt="頭像" />
+      </div>
       <div class="mini-unit-info">
         <div class="mini-name-row">
-          <span id="unit-name" class="unit-name">萊恩</span>
-          <span id="unit-class" class="unit-class">騎士</span>
+          <span id="unit-name" class="unit-name">萊恩 Lv.1</span>
+          <span id="unit-class" class="unit-class">聖殿騎士</span>
         </div>
         <div class="mini-bar-row">
           <span class="bar-lbl">HP</span>
@@ -175,138 +266,154 @@
     </div>
     <div class="mini-footer-row">
       <span id="terrain-chip" class="terrain-mini">
-        <span id="terrain-name">草地</span> <strong id="terrain-elev">Lv.1</strong>
+        <span id="terrain-name">草地</span> <strong id="terrain-elev">H1</strong>
       </span>
-      <button id="btn-next-ally" class="btn-cycle-ally">下一位 ▸</button>
+      <button id="btn-next-ally" class="btn-cycle-ally">下一位 ›</button>
     </div>
   </aside>
 
   <!-- Floating Skill Sub-Menu -->
   <div id="skill-popover" class="skill-popover hidden">
     <div class="skill-pop-header">
-      <span>✨ 選擇技能</span>
-      <button id="btn-close-skills" class="btn-x-mini">✕</button>
+      <span><svg class="ico ico-sm"><use href="#ico-skill"/></svg> 奧義與技能</span>
+      <button id="btn-close-skills" class="btn-x-mini" aria-label="關閉技能欄"><svg class="ico ico-sm"><use href="#ico-close"/></svg></button>
     </div>
     <div id="skill-list" class="skill-pop-list"></div>
   </div>
 
-  <!-- Bottom-Right: Classic SRPG Compact Square Command Box -->
+  <!-- Bottom-Right: Console Tactical 2×2 Command Pad (Zero Confirmation Strip) -->
   <aside id="cmd-box" class="cmd-box hidden">
-    <button id="btn-move" class="sq-btn sq-move">🏃 移動</button>
-    <button id="btn-undo-move" class="sq-btn sq-undo hidden">↩ 撤銷</button>
-    <button id="btn-attack" class="sq-btn sq-atk">⚔ 攻擊</button>
-    <button id="btn-skills-open" class="sq-btn sq-skill">✨ 技能</button>
-    <button id="btn-equip" class="sq-btn sq-eq">🛡 裝備</button>
-    <button id="btn-wait" class="sq-btn sq-wait">⏳ 待機</button>
+    <button id="btn-move" class="sq-btn sq-move"><svg class="ico ico-sm"><use href="#ico-move"/></svg><span>移動</span></button>
+    <button id="btn-undo-move" class="sq-btn sq-undo hidden"><svg class="ico ico-sm"><use href="#ico-undo"/></svg><span>撤銷</span></button>
+    <button id="btn-attack" class="sq-btn sq-atk"><svg class="ico ico-sm"><use href="#ico-swords"/></svg><span>攻擊</span></button>
+    <button id="btn-skills-open" class="sq-btn sq-skill"><svg class="ico ico-sm"><use href="#ico-skill"/></svg><span>技能</span></button>
+    <button id="btn-equip" class="sq-btn sq-eq"><svg class="ico ico-sm"><use href="#ico-shield"/></svg><span>裝備</span></button>
+    <button id="btn-wait" class="sq-btn sq-wait"><svg class="ico ico-sm"><use href="#ico-wait"/></svg><span>待機</span></button>
   </aside>
 
-  <!-- Stage Select Horizontal Scroll Modal -->
+  <!-- ========================================================
+       SINGLE-ACTIVE CONSOLE OVERLAY DRAWERS (Zero Text Overlap!)
+       ======================================================== -->
+
+  <!-- Stage Select Console Drawer -->
   <div id="stage-modal" class="modal-backdrop hidden">
-    <div class="modal-card sheet-anim">
-      <div class="modal-header">
-        <h3>⚔ 選擇出擊戰役</h3>
-        <button id="btn-close-stages" class="btn-small">關閉 ✕</button>
+    <div class="console-sheet sheet-anim">
+      <div class="sheet-header">
+        <div class="sheet-title-group">
+          <span class="sheet-kicker">CAMPAIGN SELECT</span>
+          <h3>選擇出擊戰役</h3>
+        </div>
+        <button id="btn-close-stages" class="btn-sheet-close" aria-label="關閉"><svg class="ico ico-sm"><use href="#ico-close"/></svg><span>返回</span></button>
       </div>
       <div id="stage-cards" class="h-scroll-track stage-cards-h"></div>
-      <div class="scroll-hint-bar">
-        <button type="button" class="scroll-nav-btn" data-scroll-target="stage-cards" data-dir="-1">◀</button>
+      <div class="sheet-scroll-footer">
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="stage-cards" data-dir="-1"><svg class="ico ico-sm"><use href="#ico-chev-l"/></svg></button>
         <span>左右滑動切換 小／中／大型戰場</span>
-        <button type="button" class="scroll-nav-btn" data-scroll-target="stage-cards" data-dir="1">▶</button>
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="stage-cards" data-dir="1"><svg class="ico ico-sm"><use href="#ico-chev-r"/></svg></button>
       </div>
-      <div class="title-tips">
-        <div>👆 <strong>一鍵操作</strong>：點藍格即時移動（誤點按 ↩ 撤銷）｜點紅敵／技能格直接施放</div>
-        <div>✋ <strong>單指拖曳</strong>：平移｜<strong>雙指左右滑 / 右側 🔄</strong>：360° 旋轉｜<strong>雙指開合</strong>：縮放</div>
+      <div class="console-guide-bar">
+        <span>點藍格即時移動（可按撤銷）｜點紅敵或技能格即時發動｜單指平移・雙指縮放旋轉</span>
       </div>
     </div>
   </div>
 
-  <!-- In-Battle Horizontal Scroll System Menu (遊戲內橫向卷軸選單) -->
+  <!-- In-Battle Horizontal Console System Menu -->
   <div id="system-modal" class="modal-backdrop hidden">
-    <div class="modal-card sheet-anim">
-      <div class="modal-header">
-        <h3>⚙ 戰場系統卷軸</h3>
-        <button id="btn-close-system" class="btn-small">返回戰場 ✕</button>
-      </div>
-      <div class="scroll-menu-shell inline-scroll-shell">
-        <div class="scroll-roller scroll-roller-left"></div>
-        <div class="scroll-body">
-          <div id="sys-menu-track" class="h-scroll-track sys-menu-track">
-            <button id="btn-sys-save" class="scroll-card">
-              <span class="scroll-card-ico">💾</span>
-              <span class="scroll-card-lbl">存檔讀檔</span>
-              <span class="scroll-card-sub">保存進度</span>
-            </button>
-            <button id="btn-sys-camp" class="scroll-card">
-              <span class="scroll-card-ico">🏕</span>
-              <span class="scroll-card-lbl">營地轉職</span>
-              <span class="scroll-card-sub">整備二轉</span>
-            </button>
-            <button id="btn-sys-graphics" class="scroll-card">
-              <span class="scroll-card-ico">🎨</span>
-              <span class="scroll-card-lbl">畫質調整</span>
-              <span class="scroll-card-sub">光影解析</span>
-            </button>
-            <button id="btn-sys-audio" class="scroll-card">
-              <span class="scroll-card-ico">🎵</span>
-              <span class="scroll-card-lbl">音樂調整</span>
-              <span class="scroll-card-sub">音量點播</span>
-            </button>
-            <button id="btn-sys-gallery" class="scroll-card scroll-card-purple">
-              <span class="scroll-card-ico">🖼</span>
-              <span class="scroll-card-lbl">美術畫展</span>
-              <span class="scroll-card-sub">設定鑑賞</span>
-            </button>
-            <button id="btn-sys-stages" class="scroll-card">
-              <span class="scroll-card-ico">🗺</span>
-              <span class="scroll-card-lbl">切換關卡</span>
-              <span class="scroll-card-sub">三張地圖</span>
-            </button>
-            <button id="btn-sys-title" class="scroll-card scroll-card-warn">
-              <span class="scroll-card-ico">🏠</span>
-              <span class="scroll-card-lbl">返回封面</span>
-              <span class="scroll-card-sub">動畫標題</span>
-            </button>
-          </div>
-          <div class="scroll-hint-bar">
-            <button type="button" class="scroll-nav-btn" data-scroll-target="sys-menu-track" data-dir="-1">◀</button>
-            <span>左右滑動卷軸切換系統功能</span>
-            <button type="button" class="scroll-nav-btn" data-scroll-target="sys-menu-track" data-dir="1">▶</button>
-          </div>
+    <div class="console-sheet sheet-anim">
+      <div class="sheet-header">
+        <div class="sheet-title-group">
+          <span class="sheet-kicker">SYSTEM MENU</span>
+          <h3>戰場系統卷軸</h3>
         </div>
-        <div class="scroll-roller scroll-roller-right"></div>
+        <button id="btn-close-system" class="btn-sheet-close" aria-label="返回戰場"><svg class="ico ico-sm"><use href="#ico-close"/></svg><span>返回戰場</span></button>
       </div>
+      <div class="ribbon-inner inline-ribbon">
+        <button type="button" class="ribbon-arrow" data-scroll-target="sys-menu-track" data-dir="-1"><svg class="ico"><use href="#ico-chev-l"/></svg></button>
+        <div id="sys-menu-track" class="h-scroll-track sys-menu-track">
+          <button id="btn-sys-save" class="blade-card">
+            <span class="blade-kicker">ARCHIVE</span>
+            <svg class="blade-ico"><use href="#ico-save"/></svg>
+            <span class="blade-lbl">存檔管理</span>
+            <span class="blade-sub">即時保存</span>
+          </button>
+          <button id="btn-sys-camp" class="blade-card">
+            <span class="blade-kicker">CAMP</span>
+            <svg class="blade-ico"><use href="#ico-camp"/></svg>
+            <span class="blade-lbl">營地轉職</span>
+            <span class="blade-sub">整備二轉</span>
+          </button>
+          <button id="btn-sys-graphics" class="blade-card">
+            <span class="blade-kicker">DISPLAY</span>
+            <svg class="blade-ico"><use href="#ico-display"/></svg>
+            <span class="blade-lbl">畫質設定</span>
+            <span class="blade-sub">1080p 光影</span>
+          </button>
+          <button id="btn-sys-audio" class="blade-card">
+            <span class="blade-kicker">SOUND</span>
+            <svg class="blade-ico"><use href="#ico-music"/></svg>
+            <span class="blade-lbl">音樂調整</span>
+            <span class="blade-sub">音量點播</span>
+          </button>
+          <button id="btn-sys-gallery" class="blade-card blade-violet">
+            <span class="blade-kicker">GALLERY</span>
+            <svg class="blade-ico"><use href="#ico-gallery"/></svg>
+            <span class="blade-lbl">美術畫展</span>
+            <span class="blade-sub">設定鑑賞</span>
+          </button>
+          <button id="btn-sys-stages" class="blade-card">
+            <span class="blade-kicker">STAGE</span>
+            <svg class="blade-ico"><use href="#ico-map"/></svg>
+            <span class="blade-lbl">切換關卡</span>
+            <span class="blade-sub">三張戰場</span>
+          </button>
+          <button id="btn-sys-title" class="blade-card blade-warn">
+            <span class="blade-kicker">TITLE</span>
+            <svg class="blade-ico"><use href="#ico-home"/></svg>
+            <span class="blade-lbl">返回封面</span>
+            <span class="blade-sub">動畫標題</span>
+          </button>
+        </div>
+        <button type="button" class="ribbon-arrow" data-scroll-target="sys-menu-track" data-dir="1"><svg class="ico"><use href="#ico-chev-r"/></svg></button>
+      </div>
+      <div class="ribbon-rail-bottom"><span>SLIDE HORIZONTALLY · 左右滑動系統卷軸</span></div>
     </div>
   </div>
 
-  <!-- Save / Load Slots Horizontal Scroll Modal -->
+  <!-- Save / Load Slots Console Drawer -->
   <div id="save-modal" class="modal-backdrop hidden">
-    <div class="modal-card sheet-anim">
-      <div class="modal-header">
-        <h3>💾 存檔與讀檔管理</h3>
-        <button id="btn-close-save" class="btn-small">關閉 ✕</button>
+    <div class="console-sheet sheet-anim">
+      <div class="sheet-header">
+        <div class="sheet-title-group">
+          <span class="sheet-kicker">CHRONICLE ARCHIVE</span>
+          <h3>存檔與讀檔管理</h3>
+        </div>
+        <button id="btn-close-save" class="btn-sheet-close"><svg class="ico ico-sm"><use href="#ico-close"/></svg><span>關閉</span></button>
       </div>
       <div id="save-slots-list" class="h-scroll-track h-cards-track"></div>
-      <div class="scroll-hint-bar">
-        <button type="button" class="scroll-nav-btn" data-scroll-target="save-slots-list" data-dir="-1">◀</button>
-        <span>左右滑動瀏覽 自動存檔 ＋ 3 組手動存檔槽</span>
-        <button type="button" class="scroll-nav-btn" data-scroll-target="save-slots-list" data-dir="1">▶</button>
+      <div class="sheet-scroll-footer">
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="save-slots-list" data-dir="-1"><svg class="ico ico-sm"><use href="#ico-chev-l"/></svg></button>
+        <span>左右滑動瀏覽 自動存檔 ＋ 三組手動存檔槽</span>
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="save-slots-list" data-dir="1"><svg class="ico ico-sm"><use href="#ico-chev-r"/></svg></button>
       </div>
     </div>
   </div>
 
-  <!-- Graphics / Display Settings Horizontal Scroll Modal -->
+  <!-- Graphics / Display Console Settings Drawer -->
   <div id="graphics-modal" class="modal-backdrop hidden">
-    <div class="modal-card sheet-anim">
-      <div class="modal-header">
-        <h3>🎨 畫質與畫面調整</h3>
-        <button id="btn-close-graphics" class="btn-small">關閉 ✕</button>
+    <div class="console-sheet sheet-anim">
+      <div class="sheet-header">
+        <div class="sheet-title-group">
+          <span class="sheet-kicker">DISPLAY SETTINGS</span>
+          <h3>畫質與解析度調整</h3>
+        </div>
+        <button id="btn-close-graphics" class="btn-sheet-close"><svg class="ico ico-sm"><use href="#ico-close"/></svg><span>關閉</span></button>
       </div>
       <div id="graphics-track" class="h-scroll-track h-settings-track">
         <div class="settings-panel-card">
-          <div class="panel-card-title">📐 效能預設與解析度</div>
+          <div class="panel-card-title">效能預設與真實解析度</div>
           <div class="setting-row">
             <div class="setting-label">
-              <strong>畫質與解析度預設</strong>
+              <strong>畫質預設等級</strong>
               <span>預設開啟真實 1080p 極致畫質</span>
             </div>
             <div class="preset-group" id="gfx-preset-group">
@@ -317,90 +424,96 @@
           </div>
           <div class="setting-row">
             <div class="setting-label">
-              <strong>渲染解析度倍率（支援至 1080p+）</strong>
-              <span id="gfx-dpr-val">目前：1080p · 3.0x</span>
+              <strong>渲染倍率（支援至 1080p+）</strong>
+              <span id="gfx-dpr-val">實際渲染：1080p · 3.00x</span>
             </div>
-            <input id="gfx-dpr-slider" class="ui-slider" type="range" min="1" max="3" step="0.25" value="3" />
+            <input id="gfx-dpr-slider" class="console-fader" type="range" min="1" max="3" step="0.25" value="3" />
           </div>
         </div>
 
         <div class="settings-panel-card">
-          <div class="panel-card-title">✨ 光影與動態開關</div>
+          <div class="panel-card-title">光影與畫面細節</div>
           <label class="setting-toggle-row">
-            <div class="setting-label"><strong>3D 動態陰影</strong><span>高地建築即時光影</span></div>
-            <input id="gfx-shadows" type="checkbox" class="ui-switch" checked />
+            <div class="setting-label"><strong>3D 動態陰影</strong><span>高地建築 2048px 即時光影</span></div>
+            <input id="gfx-shadows" type="checkbox" class="console-toggle" checked />
           </label>
           <label class="setting-toggle-row">
-            <div class="setting-label"><strong>光暗粒子與霧效</strong><span>漂浮光塵與景深霧</span></div>
-            <input id="gfx-particles" type="checkbox" class="ui-switch" checked />
+            <div class="setting-label"><strong>光暗粒子與大氣霧</strong><span>漂浮光塵與景深霧效</span></div>
+            <input id="gfx-particles" type="checkbox" class="console-toggle" checked />
           </label>
           <label class="setting-toggle-row">
-            <div class="setting-label"><strong>招式鏡頭震動</strong><span>必殺技與暴擊回饋</span></div>
-            <input id="gfx-shake" type="checkbox" class="ui-switch" checked />
+            <div class="setting-label"><strong>戰鬥震動回饋</strong><span>必殺技與暴擊衝擊微震</span></div>
+            <input id="gfx-shake" type="checkbox" class="console-toggle" checked />
           </label>
           <label class="setting-toggle-row">
-            <div class="setting-label"><strong>封面星塵光束</strong><span>動畫封面粒子層</span></div>
-            <input id="gfx-cover-anim" type="checkbox" class="ui-switch" checked />
+            <div class="setting-label"><strong>封面星塵光束</strong><span>動畫封面動態粒子層</span></div>
+            <input id="gfx-cover-anim" type="checkbox" class="console-toggle" checked />
           </label>
         </div>
       </div>
-      <div class="scroll-hint-bar">
-        <button type="button" class="scroll-nav-btn" data-scroll-target="graphics-track" data-dir="-1">◀</button>
-        <span>左右滑動切換「預設解析」與「光影開關」</span>
-        <button type="button" class="scroll-nav-btn" data-scroll-target="graphics-track" data-dir="1">▶</button>
+      <div class="sheet-scroll-footer">
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="graphics-track" data-dir="-1"><svg class="ico ico-sm"><use href="#ico-chev-l"/></svg></button>
+        <span>左右滑動切換「解析預設」與「光影細節」</span>
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="graphics-track" data-dir="1"><svg class="ico ico-sm"><use href="#ico-chev-r"/></svg></button>
       </div>
     </div>
   </div>
 
-  <!-- Audio / Music Settings & Sakamoto Jukebox Horizontal Scroll Modal -->
+  <!-- Audio / Sakamoto Sound Settings Console Drawer -->
   <div id="audio-modal" class="modal-backdrop hidden">
-    <div class="modal-card sheet-anim">
-      <div class="modal-header">
-        <h3>🎵 音樂與音效調整</h3>
-        <button id="btn-close-audio" class="btn-small">關閉 ✕</button>
+    <div class="console-sheet sheet-anim">
+      <div class="sheet-header">
+        <div class="sheet-title-group">
+          <span class="sheet-kicker">AUDIO &amp; SOUNDTRACK</span>
+          <h3>音樂與音效調整</h3>
+        </div>
+        <button id="btn-close-audio" class="btn-sheet-close"><svg class="ico ico-sm"><use href="#ico-close"/></svg><span>關閉</span></button>
       </div>
       <div id="audio-track" class="h-scroll-track h-settings-track">
         <div class="settings-panel-card">
-          <div class="panel-card-title">🎚 音量平衡與試聽</div>
+          <div class="panel-card-title">音軌平衡控制</div>
           <label class="setting-toggle-row">
-            <div class="setting-label"><strong>全部靜音</strong><span>一鍵靜音音樂與音效</span></div>
-            <input id="audio-mute-toggle" type="checkbox" class="ui-switch" />
+            <div class="setting-label"><strong>全部靜音</strong><span>靜音所有音樂與戰鬥音效</span></div>
+            <input id="audio-mute-toggle" type="checkbox" class="console-toggle" />
           </label>
           <div class="setting-row">
             <div class="setting-label"><strong>主音量 (Master)</strong><span id="audio-master-val">85%</span></div>
-            <input id="audio-master-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="85" />
+            <input id="audio-master-slider" class="console-fader" type="range" min="0" max="100" step="5" value="85" />
           </div>
           <div class="setting-row">
-            <div class="setting-label"><strong>背景音樂 (BGM)</strong><span id="audio-bgm-val">75%</span></div>
-            <input id="audio-bgm-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="75" />
+            <div class="setting-label"><strong>背景配樂 (BGM)</strong><span id="audio-bgm-val">75%</span></div>
+            <input id="audio-bgm-slider" class="console-fader" type="range" min="0" max="100" step="5" value="75" />
           </div>
           <div class="setting-row">
-            <div class="setting-label"><strong>戰鬥與介面音效 (SFX)</strong><span id="audio-sfx-val">85%</span></div>
-            <input id="audio-sfx-slider" class="ui-slider" type="range" min="0" max="100" step="5" value="85" />
+            <div class="setting-label"><strong>戰鬥音效 (SFX)</strong><span id="audio-sfx-val">85%</span></div>
+            <input id="audio-sfx-slider" class="console-fader" type="range" min="0" max="100" step="5" value="85" />
           </div>
-          <button id="btn-test-sfx" class="btn-camp-eq" style="width:100%;">🔔 試聽招式與介面音效</button>
+          <button id="btn-test-sfx" class="btn-console-sub">試聽聖光斬音效</button>
         </div>
 
         <div class="settings-panel-card">
-          <div class="panel-card-title">🎹 坂本龍一風格・室內樂鋼琴原聲帶</div>
-          <div class="camp-tip">採用毛氈鋼琴泛音、室內樂弦樂長音與立體聲音樂廳殘響即時合成，點擊曲目即可試聽：</div>
+          <div class="panel-card-title">坂本龍一風格・室內樂鋼琴原聲帶</div>
+          <div class="camp-tip">毛氈鋼琴泛音、大提琴弦樂長音與立體聲音樂廳殘響，點擊曲目即時試聽：</div>
           <div id="jukebox-list" class="jukebox-list"></div>
         </div>
       </div>
-      <div class="scroll-hint-bar">
-        <button type="button" class="scroll-nav-btn" data-scroll-target="audio-track" data-dir="-1">◀</button>
-        <span>左右滑動切換「音量滑桿」與「原聲帶音樂盒」</span>
-        <button type="button" class="scroll-nav-btn" data-scroll-target="audio-track" data-dir="1">▶</button>
+      <div class="sheet-scroll-footer">
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="audio-track" data-dir="-1"><svg class="ico ico-sm"><use href="#ico-chev-l"/></svg></button>
+        <span>左右滑動切換「音量推桿」與「原聲帶音樂盒」</span>
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="audio-track" data-dir="1"><svg class="ico ico-sm"><use href="#ico-chev-r"/></svg></button>
       </div>
     </div>
   </div>
 
-  <!-- Art Gallery Modal -->
+  <!-- Art Gallery Console Drawer -->
   <div id="gallery-modal" class="modal-backdrop hidden">
-    <div class="modal-card sheet-anim">
-      <div class="modal-header">
-        <h3>🖼 美術畫展・設定集鑑賞</h3>
-        <button id="btn-close-gallery" class="btn-small">關閉 ✕</button>
+    <div class="console-sheet sheet-anim">
+      <div class="sheet-header">
+        <div class="sheet-title-group">
+          <span class="sheet-kicker">ART ARCHIVE</span>
+          <h3>美術畫展・設定集鑑賞</h3>
+        </div>
+        <button id="btn-close-gallery" class="btn-sheet-close"><svg class="ico ico-sm"><use href="#ico-close"/></svg><span>關閉</span></button>
       </div>
       <div class="gallery-stage">
         <img id="gallery-main-img" class="gallery-main-img" alt="美術設定圖" />
@@ -413,12 +526,15 @@
     </div>
   </div>
 
-  <!-- Unit Full Stats Modal -->
+  <!-- Unit Full Stats Console Drawer -->
   <div id="stats-modal" class="modal-backdrop hidden">
-    <div class="modal-card sheet-anim">
-      <div class="modal-header">
-        <h3 id="stats-modal-title">角色詳細資訊</h3>
-        <button id="btn-close-stats" class="btn-small">關閉 ✕</button>
+    <div class="console-sheet sheet-anim">
+      <div class="sheet-header">
+        <div class="sheet-title-group">
+          <span class="sheet-kicker">UNIT STATUS</span>
+          <h3 id="stats-modal-title">角色詳細資訊</h3>
+        </div>
+        <button id="btn-close-stats" class="btn-sheet-close"><svg class="ico ico-sm"><use href="#ico-close"/></svg><span>關閉</span></button>
       </div>
       <div id="unit-exp-row" class="stats-exp-row"></div>
       <div id="unit-stats-grid" class="stats-grid"></div>
@@ -426,45 +542,54 @@
     </div>
   </div>
 
-  <!-- Equipment Quick-Swap Horizontal Scroll Modal -->
+  <!-- Equipment Quick-Swap Console Drawer -->
   <div id="equip-modal" class="modal-backdrop hidden">
-    <div class="modal-card sheet-anim">
-      <div class="modal-header">
-        <h3 id="equip-modal-title">⚔ 點擊即時替換裝備</h3>
-        <button id="btn-close-equip" class="btn-small">關閉 ✕</button>
+    <div class="console-sheet sheet-anim">
+      <div class="sheet-header">
+        <div class="sheet-title-group">
+          <span class="sheet-kicker">ARMORY</span>
+          <h3 id="equip-modal-title">即時替換裝備</h3>
+        </div>
+        <button id="btn-close-equip" class="btn-sheet-close"><svg class="ico ico-sm"><use href="#ico-close"/></svg><span>關閉</span></button>
       </div>
       <div id="equip-list" class="h-scroll-track h-equip-track"></div>
-      <div class="scroll-hint-bar">
-        <button type="button" class="scroll-nav-btn" data-scroll-target="equip-list" data-dir="-1">◀</button>
+      <div class="sheet-scroll-footer">
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="equip-list" data-dir="-1"><svg class="ico ico-sm"><use href="#ico-chev-l"/></svg></button>
         <span>左右滑動裝備卷軸・點擊即刻換裝</span>
-        <button type="button" class="scroll-nav-btn" data-scroll-target="equip-list" data-dir="1">▶</button>
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="equip-list" data-dir="1"><svg class="ico ico-sm"><use href="#ico-chev-r"/></svg></button>
       </div>
     </div>
   </div>
 
-  <!-- Mobile Camp / Pre-Battle Prep & Tier-2 Promotion Horizontal Scroll Modal -->
+  <!-- Camp / Tier-2 Promotion Console Drawer -->
   <div id="camp-modal" class="modal-backdrop hidden">
-    <div class="modal-card sheet-anim">
-      <div class="modal-header">
-        <div class="camp-title-wrap">
-          <h3>🏕 營地整備與轉職</h3>
-          <span id="camp-seals-badge" class="seal-badge">轉職聖印 ×2</span>
+    <div class="console-sheet sheet-anim">
+      <div class="sheet-header">
+        <div class="sheet-title-group">
+          <span class="sheet-kicker">WAR CAMP &amp; PROMOTION</span>
+          <div class="camp-title-wrap">
+            <h3>營地整備與轉職</h3>
+            <span id="camp-seals-badge" class="seal-badge">轉職聖印 ×2</span>
+          </div>
         </div>
-        <button id="btn-close-camp" class="btn-small">關閉 ✕</button>
+        <button id="btn-close-camp" class="btn-sheet-close"><svg class="ico ico-sm"><use href="#ico-close"/></svg><span>關閉</span></button>
       </div>
       <div class="camp-toolbar">
-        <button id="btn-camp-story" class="btn-camp-story">📖 播放營地篝火羈絆劇情</button>
+        <button id="btn-camp-story" class="btn-camp-story">
+          <svg class="ico ico-sm"><use href="#ico-book"/></svg>
+          <span>播放營地篝火羈絆劇情</span>
+        </button>
       </div>
       <div id="camp-roster" class="h-scroll-track h-cards-track"></div>
-      <div class="scroll-hint-bar">
-        <button type="button" class="scroll-nav-btn" data-scroll-target="camp-roster" data-dir="-1">◀</button>
+      <div class="sheet-scroll-footer">
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="camp-roster" data-dir="-1"><svg class="ico ico-sm"><use href="#ico-chev-l"/></svg></button>
         <span>左右滑動角色卷軸（消耗 1 枚聖印即可二轉）</span>
-        <button type="button" class="scroll-nav-btn" data-scroll-target="camp-roster" data-dir="1">▶</button>
+        <button type="button" class="ribbon-arrow-sm" data-scroll-target="camp-roster" data-dir="1"><svg class="ico ico-sm"><use href="#ico-chev-r"/></svg></button>
       </div>
     </div>
   </div>
 
-  <!-- Touch-Friendly JRPG Dialogue Overlay -->
+  <!-- Cinematic Widescreen JRPG Dialogue Overlay -->
   <div id="dialogue-overlay" class="dialogue-overlay hidden">
     <div id="dialogue-box" class="dialogue-box">
       <div id="dialogue-accent" class="dialogue-accent"></div>
@@ -472,22 +597,26 @@
       <div class="dialogue-content">
         <div class="dialogue-header">
           <span id="dialogue-speaker" class="dialogue-speaker">萊恩</span>
-          <button id="btn-skip-dialogue" class="btn-small">跳過 ⏭</button>
+          <button id="btn-skip-dialogue" class="btn-sheet-close">跳過 ››</button>
         </div>
         <div id="dialogue-text" class="dialogue-text"></div>
-        <div class="dialogue-hint">點擊畫面繼續 ▼</div>
+        <div class="dialogue-hint">點擊繼續 ▾</div>
       </div>
     </div>
   </div>
 
-  <!-- Phase / Victory Banner -->
+  <!-- Phase / Victory Console Banner -->
   <div id="phase-banner" class="phase-banner hidden">
+    <div class="phase-banner-ornament"></div>
     <div id="phase-banner-text" class="phase-banner-text">我方回合</div>
+    <div class="phase-banner-ornament"></div>
     <div id="banner-actions" class="banner-actions hidden">
-      <button id="btn-next-stage" class="btn-primary hidden">▶ 進入下一戰</button>
-      <button id="btn-banner-camp" class="btn-secondary">🏕 營地整備／轉職</button>
-      <button id="btn-banner-save" class="btn-secondary">💾 保存進度</button>
-      <button id="btn-restart-battle" class="btn-secondary">🔄 重玩本關</button>
+      <button id="btn-next-stage" class="btn-console-gold hidden">前往下一戰役</button>
+      <div class="banner-sub-row">
+        <button id="btn-banner-camp" class="btn-console-sub">營地轉職</button>
+        <button id="btn-banner-save" class="btn-console-sub">保存進度</button>
+        <button id="btn-restart-battle" class="btn-console-sub">重玩本關</button>
+      </div>
     </div>
   </div>
 

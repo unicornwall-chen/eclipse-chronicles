@@ -134,6 +134,8 @@ class EclipseMobileGame {
     this.isTyping = false;
 
     this.clock = new THREE.Clock();
+    this.mapCache = new Map();
+    this._frameCount = 0;
   }
 
   async init() {
@@ -149,6 +151,18 @@ class EclipseMobileGame {
     this.skills = skills;
     this.equipment = equipment;
     this.dialogueData = dialogueData;
+
+    // Preload all 3 small stage JSONs in parallel so switching chapters is instant & resilient
+    await Promise.all(
+      this.stages.map(async (st) => {
+        try {
+          const resp = await fetch(`./data/maps/${st.id}.json`);
+          if (resp.ok) this.mapCache.set(st.id, await resp.json());
+        } catch {
+          // Will retry lazily if needed
+        }
+      })
+    );
 
     this.titleFx = new TitleCoverFX(document.getElementById("title-fx-canvas"));
     this.setupThree();
@@ -251,9 +265,7 @@ class EclipseMobileGame {
 
   renderStageSelectors() {
     const cardsRoot = document.getElementById("stage-cards");
-    const selectEl = document.getElementById("stage-select");
     cardsRoot.innerHTML = "";
-    selectEl.innerHTML = "";
 
     for (const st of this.stages) {
       const card = document.createElement("button");
@@ -266,17 +278,19 @@ class EclipseMobileGame {
       `;
       card.onclick = () => this.startStage(st.id);
       cardsRoot.appendChild(card);
-
-      const opt = document.createElement("option");
-      opt.value = st.id;
-      opt.textContent = `${st.title} (${st.size_label})`;
-      selectEl.appendChild(opt);
     }
   }
 
   async loadStageDataOnly(stageId) {
     this.currentStageId = stageId;
-    this.mapData = await fetch(`./data/maps/${stageId}.json`).then((r) => r.json());
+    if (this.mapCache.has(stageId)) {
+      this.mapData = this.mapCache.get(stageId);
+    } else {
+      const resp = await fetch(`./data/maps/${stageId}.json`);
+      if (!resp.ok) throw new Error(`Map load failed (${resp.status}): ${stageId}`);
+      this.mapData = await resp.json();
+      this.mapCache.set(stageId, this.mapData);
+    }
     this.clearWorld();
     this.buildMap();
     this.spawnUnits();
@@ -777,6 +791,33 @@ class EclipseMobileGame {
     this.toastTimer = setTimeout(() => el.classList.add("hidden"), 1800);
   }
 
+  syncBodyOverlayState() {
+    const anyModalOpen = Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
+    document.body.classList.toggle("modal-open", anyModalOpen);
+  }
+
+  closeAllModals() {
+    document.querySelectorAll(".modal-backdrop").forEach((el) => el.classList.add("hidden"));
+    this.syncBodyOverlayState();
+  }
+
+  openModal(modalId, keepParent = false) {
+    if (!keepParent) {
+      document.querySelectorAll(".modal-backdrop").forEach((el) => {
+        if (el.id !== modalId) el.classList.add("hidden");
+      });
+    }
+    const el = document.getElementById(modalId);
+    if (el) el.classList.remove("hidden");
+    this.syncBodyOverlayState();
+  }
+
+  closeModal(modalId) {
+    const el = document.getElementById(modalId);
+    if (el) el.classList.add("hidden");
+    this.syncBodyOverlayState();
+  }
+
   openTitleMenu() {
     this.audio.unlock();
     this.audio.playSfx("ui_confirm");
@@ -790,7 +831,8 @@ class EclipseMobileGame {
     document.getElementById("animated-main-menu").classList.remove("hidden");
     const toggleBtn = document.getElementById("btn-title-toggle-menu");
     toggleBtn.classList.remove("hidden");
-    toggleBtn.textContent = "👁 純賞封面";
+    const toggleLbl = document.getElementById("title-toggle-lbl");
+    if (toggleLbl) toggleLbl.textContent = "純賞";
     this.refreshContinueButton();
   }
 
@@ -801,7 +843,8 @@ class EclipseMobileGame {
     screen.classList.toggle("menu-open", this.titleMenuOpen);
     document.getElementById("animated-main-menu").classList.toggle("hidden", !this.titleMenuOpen);
     document.getElementById("cover-tap-prompt").classList.toggle("hidden", this.titleMenuOpen);
-    document.getElementById("btn-title-toggle-menu").textContent = this.titleMenuOpen ? "👁 純賞封面" : "☰ 顯示選單";
+    const toggleLbl = document.getElementById("title-toggle-lbl");
+    if (toggleLbl) toggleLbl.textContent = this.titleMenuOpen ? "純賞" : "選單";
   }
 
   returnToTitle() {
@@ -810,9 +853,9 @@ class EclipseMobileGame {
     this.battleEnded = false;
     this.clearHighlights();
     this.selectUnit(null);
-    ["top-bar", "cam-controls", "mini-unit-card", "cmd-box", "skill-popover", "phase-banner",
-      "system-modal", "stage-modal", "save-modal", "graphics-modal", "audio-modal", "gallery-modal", "camp-modal"
-    ].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+    this.closeAllModals();
+    ["top-bar", "cam-controls", "mini-unit-card", "cmd-box", "skill-popover", "phase-banner"]
+      .forEach((id) => document.getElementById(id)?.classList.add("hidden"));
     const screen = document.getElementById("title-screen");
     screen.classList.remove("hidden");
     this.titleFx?.setActive(true);
@@ -913,11 +956,11 @@ class EclipseMobileGame {
 
   syncAudioUI() {
     const s = this.settings;
-    const ico = s.muted ? "🔇" : "🔊";
-    const m1 = document.getElementById("btn-mute");
-    const m2 = document.getElementById("btn-title-mute");
-    if (m1) m1.textContent = ico;
-    if (m2) m2.textContent = ico;
+    const href = s.muted ? "#ico-mute" : "#ico-sound";
+    const u1 = document.getElementById("hud-mute-use");
+    const u2 = document.getElementById("title-mute-use");
+    if (u1) u1.setAttribute("href", href);
+    if (u2) u2.setAttribute("href", href);
 
     const muteSw = document.getElementById("audio-mute-toggle");
     if (muteSw) muteSw.checked = Boolean(s.muted);
@@ -1024,8 +1067,8 @@ class EclipseMobileGame {
 
     this.audio.unlock();
     this.audio.playSfx("ui_confirm");
-    ["title-screen", "stage-modal", "system-modal", "save-modal", "camp-modal", "phase-banner"]
-      .forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+    this.closeAllModals();
+    ["title-screen", "phase-banner"].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
     this.titleFx?.setActive(false);
 
     // Restore persistent party progression & seals
@@ -1039,7 +1082,7 @@ class EclipseMobileGame {
 
     if (!snap.inBattle || !Array.isArray(snap.units)) {
       await this.startStage(snap.stageId || "ch00_border_skirmish");
-      this.showToast("📂 已讀取隊伍進度並進入關卡");
+      this.showToast("已讀取隊伍進度並進入關卡");
       return;
     }
 
@@ -1055,7 +1098,6 @@ class EclipseMobileGame {
     document.getElementById("mini-unit-card").classList.remove("hidden");
 
     await this.loadStageDataOnly(snap.stageId || "ch00_border_skirmish");
-    document.getElementById("stage-select").value = this.currentStageId;
 
     const savedById = new Map(snap.units.map((su) => [`${su.team}:${su.unit_id}`, su]));
     for (const u of this.units) {
@@ -1110,12 +1152,12 @@ class EclipseMobileGame {
       this.focusCameraOn(firstReady.gx, firstReady.gy);
       this.selectUnit(firstReady, !firstReady.hasMoved);
     }
-    this.showToast(`📂 已讀取進度：${snap.stageTitle}（T${this.turnNumber}）`);
+    this.showToast(`已讀取進度 · ${snap.stageTitle}（T${this.turnNumber}）`);
   }
 
   openSaveModal() {
     this.renderSaveModal();
-    document.getElementById("save-modal").classList.remove("hidden");
+    this.openModal("save-modal");
   }
 
   renderSaveModal() {
@@ -1125,10 +1167,10 @@ class EclipseMobileGame {
     root.innerHTML = "";
 
     const slots = [
-      { key: "auto", label: "⚡ 自動存檔（每回合自動更新）", canManualSave: false },
-      { key: "slot_1", label: "💾 存檔槽 1", canManualSave: true },
-      { key: "slot_2", label: "💾 存檔槽 2", canManualSave: true },
-      { key: "slot_3", label: "💾 存檔槽 3", canManualSave: true }
+      { key: "auto", label: "AUTO · 自動存檔", canManualSave: false },
+      { key: "slot_1", label: "SLOT 01 · 存檔槽 1", canManualSave: true },
+      { key: "slot_2", label: "SLOT 02 · 存檔槽 2", canManualSave: true },
+      { key: "slot_3", label: "SLOT 03 · 存檔槽 3", canManualSave: true }
     ];
 
     for (const sl of slots) {
@@ -1136,8 +1178,8 @@ class EclipseMobileGame {
       const card = document.createElement("div");
       card.className = `save-slot-card ${sl.key === "auto" ? "auto-slot" : ""}`;
       const infoHtml = snap
-        ? `<div class="save-slot-info">${snap.stageTitle} · ${snap.inBattle ? `戰鬥中 第 ${snap.turnNumber} 回合` : "營地整備進度"}<br/>最高 Lv.${snap.maxLvl || 1}｜二轉 ${snap.tier2Count || 0} 人｜聖印 ×${snap.promotionSeals ?? 2}</div>`
-        : `<div class="save-slot-empty">尚無存檔資料</div>`;
+        ? `<div class="save-slot-info">${snap.stageTitle} · ${snap.inBattle ? `第 ${snap.turnNumber} 回合` : "營地整備"}<br/>最高 Lv.${snap.maxLvl || 1}｜二轉 ${snap.tier2Count || 0} 人｜聖印 ×${snap.promotionSeals ?? 2}</div>`
+        : `<div class="save-slot-empty">尚無紀錄資料</div>`;
 
       card.innerHTML = `
         <div class="save-slot-head">
@@ -1146,9 +1188,9 @@ class EclipseMobileGame {
         </div>
         ${infoHtml}
         <div class="save-slot-actions">
-          ${sl.canManualSave ? `<button class="btn-slot-save">💾 儲存至此</button>` : ""}
-          <button class="btn-slot-load" ${snap ? "" : "disabled"}>📂 讀取進度</button>
-          <button class="btn-slot-del" ${snap ? "" : "disabled"} title="刪除存檔">🗑</button>
+          ${sl.canManualSave ? `<button class="btn-slot-save">儲存至此</button>` : ""}
+          <button class="btn-slot-load" ${snap ? "" : "disabled"}>讀取進度</button>
+          <button class="btn-slot-del" ${snap ? "" : "disabled"} title="刪除存檔">刪</button>
         </div>
       `;
 
@@ -1163,7 +1205,7 @@ class EclipseMobileGame {
           deleteSaveSlot(sl.key);
           this.refreshContinueButton();
           this.renderSaveModal();
-          this.showToast("🗑 已清除存檔槽");
+          this.showToast("已清除存檔槽");
         };
       }
       root.appendChild(card);
@@ -1172,7 +1214,7 @@ class EclipseMobileGame {
 
   openGalleryModal() {
     this.renderGallery();
-    document.getElementById("gallery-modal").classList.remove("hidden");
+    this.openModal("gallery-modal");
   }
 
   renderGallery() {
@@ -1224,11 +1266,17 @@ class EclipseMobileGame {
     document.getElementById("btn-menu-stages").onclick = () => {
       this.audio.unlock();
       this.audio.playSfx("ui_tap_tile");
-      document.getElementById("stage-modal").classList.remove("hidden");
+      this.openModal("stage-modal");
+    };
+    document.getElementById("btn-stage-plate").onclick = () => {
+      this.audio.unlock();
+      this.audio.playSfx("ui_tap_tile");
+      document.getElementById("skill-popover").classList.add("hidden");
+      this.openModal("stage-modal");
     };
     document.getElementById("btn-close-stages").onclick = () => {
       this.audio.playSfx("ui_cancel");
-      document.getElementById("stage-modal").classList.add("hidden");
+      this.closeModal("stage-modal");
     };
     document.getElementById("btn-title-save").onclick = () => {
       this.audio.unlock();
@@ -1239,13 +1287,13 @@ class EclipseMobileGame {
       this.audio.unlock();
       this.audio.playSfx("ui_tap_tile");
       this.syncGraphicsUI();
-      document.getElementById("graphics-modal").classList.remove("hidden");
+      this.openModal("graphics-modal");
     };
     document.getElementById("btn-title-audio").onclick = () => {
       this.audio.unlock();
       this.audio.playSfx("ui_tap_tile");
       this.syncAudioUI();
-      document.getElementById("audio-modal").classList.remove("hidden");
+      this.openModal("audio-modal");
     };
     document.getElementById("btn-title-gallery").onclick = () => {
       this.audio.unlock();
@@ -1258,42 +1306,42 @@ class EclipseMobileGame {
       this.audio.unlock();
       this.audio.playSfx("ui_tap_tile");
       document.getElementById("skill-popover").classList.add("hidden");
-      document.getElementById("system-modal").classList.remove("hidden");
+      this.openModal("system-modal");
     };
     document.getElementById("btn-close-system").onclick = () => {
       this.audio.playSfx("ui_cancel");
-      document.getElementById("system-modal").classList.add("hidden");
+      this.closeModal("system-modal");
     };
     document.getElementById("btn-sys-save").onclick = () => {
       this.audio.playSfx("ui_tap_tile");
-      document.getElementById("system-modal").classList.add("hidden");
       this.openSaveModal();
     };
     document.getElementById("btn-sys-camp").onclick = () => {
       this.audio.playSfx("ui_tap_tile");
-      document.getElementById("system-modal").classList.add("hidden");
       this.openCampModal();
     };
     document.getElementById("btn-sys-graphics").onclick = () => {
       this.audio.playSfx("ui_tap_tile");
-      document.getElementById("system-modal").classList.add("hidden");
       this.syncGraphicsUI();
-      document.getElementById("graphics-modal").classList.remove("hidden");
+      this.openModal("graphics-modal");
     };
     document.getElementById("btn-sys-audio").onclick = () => {
       this.audio.playSfx("ui_tap_tile");
-      document.getElementById("system-modal").classList.add("hidden");
       this.syncAudioUI();
-      document.getElementById("audio-modal").classList.remove("hidden");
+      this.openModal("audio-modal");
     };
     document.getElementById("btn-sys-gallery").onclick = () => {
       this.audio.playSfx("ui_tap_tile");
-      document.getElementById("system-modal").classList.add("hidden");
       this.openGalleryModal();
     };
+    document.getElementById("btn-sys-stages").onclick = () => {
+      this.audio.playSfx("ui_tap_tile");
+      this.openModal("stage-modal");
+    };
+    document.getElementById("btn-sys-title").onclick = () => this.returnToTitle();
 
-    // Horizontal Scroll ◀ / ▶ Quick-Scroll Arrow Buttons
-    document.querySelectorAll(".scroll-nav-btn").forEach((btn) => {
+    // Horizontal Scroll Quick-Scroll Arrow Buttons
+    document.querySelectorAll("[data-scroll-target]").forEach((btn) => {
       btn.onclick = (e) => {
         e.stopPropagation();
         const target = document.getElementById(btn.dataset.scrollTarget);
@@ -1310,33 +1358,27 @@ class EclipseMobileGame {
       backdrop.addEventListener("click", (e) => {
         if (e.target === backdrop) {
           this.audio.playSfx("ui_cancel");
-          backdrop.classList.add("hidden");
+          this.closeModal(backdrop.id);
         }
       });
     });
-    document.getElementById("btn-sys-stages").onclick = () => {
-      this.audio.playSfx("ui_tap_tile");
-      document.getElementById("system-modal").classList.add("hidden");
-      document.getElementById("stage-modal").classList.remove("hidden");
-    };
-    document.getElementById("btn-sys-title").onclick = () => this.returnToTitle();
 
     // Save / Graphics / Audio / Gallery modal closes & controls
     document.getElementById("btn-close-save").onclick = () => {
       this.audio.playSfx("ui_cancel");
-      document.getElementById("save-modal").classList.add("hidden");
+      this.closeModal("save-modal");
     };
     document.getElementById("btn-close-graphics").onclick = () => {
       this.audio.playSfx("ui_cancel");
-      document.getElementById("graphics-modal").classList.add("hidden");
+      this.closeModal("graphics-modal");
     };
     document.getElementById("btn-close-audio").onclick = () => {
       this.audio.playSfx("ui_cancel");
-      document.getElementById("audio-modal").classList.add("hidden");
+      this.closeModal("audio-modal");
     };
     document.getElementById("btn-close-gallery").onclick = () => {
       this.audio.playSfx("ui_cancel");
-      document.getElementById("gallery-modal").classList.add("hidden");
+      this.closeModal("gallery-modal");
     };
 
     document.querySelectorAll("#gfx-preset-group .preset-btn").forEach((btn) => {
@@ -1347,7 +1389,7 @@ class EclipseMobileGame {
         this.settings = { ...this.settings, preset: key, ...GFX_PRESETS[key] };
         this.applySettings(true);
         const zh = { low: "720p 省電畫質", medium: "900p 平衡畫質", high: "1080p 極致 HD-2D" };
-        this.showToast(`🎨 已切換為「${zh[key]}」`);
+        this.showToast(`已切換為「${zh[key]}」`);
       };
     });
     document.getElementById("gfx-dpr-slider").oninput = (e) => {
@@ -1398,11 +1440,6 @@ class EclipseMobileGame {
       this.audio.playSfx("holy_slash");
     };
 
-    document.getElementById("stage-select").onchange = (e) => {
-      this.audio.unlock();
-      this.audio.playSfx("ui_confirm");
-      this.startStage(e.target.value);
-    };
     document.getElementById("btn-camp").onclick = () => {
       this.audio.unlock();
       this.audio.playSfx("ui_tap_tile");
@@ -1426,7 +1463,7 @@ class EclipseMobileGame {
     };
     document.getElementById("btn-close-camp").onclick = () => {
       this.audio.playSfx("ui_cancel");
-      document.getElementById("camp-modal").classList.add("hidden");
+      this.closeModal("camp-modal");
     };
     document.getElementById("btn-camp-story").onclick = async () => {
       this.audio.unlock();
@@ -1445,8 +1482,10 @@ class EclipseMobileGame {
       this.audio.playSfx("ui_tap_tile");
       this.camDragMode = this.camDragMode === "pan" ? "rotate" : "pan";
       const btn = document.getElementById("btn-cam-mode");
-      btn.textContent = this.camDragMode === "rotate" ? "🔄" : "✋";
+      const useEl = document.getElementById("cam-mode-use");
+      if (useEl) useEl.setAttribute("href", this.camDragMode === "rotate" ? "#ico-orbit" : "#ico-pan");
       btn.classList.toggle("rotate-active", this.camDragMode === "rotate");
+      this.showToast(this.camDragMode === "rotate" ? "單指旋轉視角模式" : "單指平移地圖模式");
     };
     document.getElementById("btn-rot-left").onclick = () => { this.audio.playSfx("ui_tap_tile"); this.targetCamYaw += Math.PI / 4; };
     document.getElementById("btn-rot-right").onclick = () => { this.audio.playSfx("ui_tap_tile"); this.targetCamYaw -= Math.PI / 4; };
@@ -1467,11 +1506,11 @@ class EclipseMobileGame {
       } else {
         expRow.classList.add("hidden");
       }
-      document.getElementById("stats-modal").classList.remove("hidden");
+      this.openModal("stats-modal");
     };
     document.getElementById("btn-close-stats").onclick = () => {
       this.audio.playSfx("ui_cancel");
-      document.getElementById("stats-modal").classList.add("hidden");
+      this.closeModal("stats-modal");
     };
 
     document.getElementById("btn-move").onclick = () => {
@@ -1510,7 +1549,7 @@ class EclipseMobileGame {
     };
     document.getElementById("btn-close-equip").onclick = () => {
       this.audio.playSfx("ui_cancel");
-      document.getElementById("equip-modal").classList.add("hidden");
+      this.closeModal("equip-modal");
     };
 
     document.getElementById("btn-skip-dialogue").onclick = (e) => {
@@ -1634,14 +1673,14 @@ class EclipseMobileGame {
     this.isPlayerPhase = true;
     this.triggeredEvents.clear();
     this.titleFx?.setActive(false);
-    ["title-screen", "stage-modal", "system-modal", "save-modal", "camp-modal", "phase-banner"]
-      .forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+    this.closeAllModals();
+    document.getElementById("title-screen")?.classList.add("hidden");
+    document.getElementById("phase-banner")?.classList.add("hidden");
     document.getElementById("top-bar").classList.remove("hidden");
     document.getElementById("cam-controls").classList.remove("hidden");
     document.getElementById("mini-unit-card").classList.remove("hidden");
 
     await this.loadStageDataOnly(stageId);
-    document.getElementById("stage-select").value = stageId;
     this.updateHeader();
     this.renderAllyRoster();
 
@@ -1657,7 +1696,7 @@ class EclipseMobileGame {
     if (lines.length > 0) await this.playDialogue(lines);
 
     this.audio.playSfx("ui_phase_player");
-    await this.showBanner(`${this.mapData.title}`, "#7dd3fc");
+    await this.showBanner(`${this.mapData.title}`, "#e8cc8c");
     this.mode = "IDLE";
     const firstAlly = this.units.find((u) => u.alive && u.team === "player");
     if (firstAlly) {
@@ -1668,10 +1707,13 @@ class EclipseMobileGame {
   }
 
   updateHeader() {
-    document.getElementById("turn-badge").textContent = `T${this.turnNumber}`;
+    document.getElementById("turn-badge").textContent = `TURN ${String(this.turnNumber).padStart(2, "0")}`;
     const pb = document.getElementById("phase-badge");
-    pb.textContent = this.isPlayerPhase ? "我方" : "敵方";
-    pb.className = `badge ${this.isPlayerPhase ? "badge-player" : "badge-enemy"}`;
+    pb.textContent = this.isPlayerPhase ? "我方回合" : "敵方回合";
+    pb.className = `phase-tag ${this.isPlayerPhase ? "phase-player" : "phase-enemy"}`;
+    const stageMeta = this.stages.find((s) => s.id === this.currentStageId);
+    const stageTitleEl = document.getElementById("stage-name-display");
+    if (stageTitleEl) stageTitleEl.textContent = stageMeta?.title || this.mapData?.title || "";
     document.getElementById("btn-end-turn").disabled = !this.isPlayerPhase;
     const campBtn = document.getElementById("btn-camp");
     if (campBtn) campBtn.classList.toggle("has-seals", this.promotionSeals > 0);
@@ -1680,7 +1722,7 @@ class EclipseMobileGame {
   renderAllyRoster() {
     const readyCount = this.units.filter((u) => u.alive && u.team === "player" && !u.hasActed).length;
     const btn = document.getElementById("btn-next-ally");
-    if (btn) btn.textContent = readyCount > 0 ? `下一位(${readyCount}) ▸` : "全員待機";
+    if (btn) btn.textContent = readyCount > 0 ? `下一位(${readyCount}) ›` : "全員待機";
   }
 
   cycleNextAlly() {
@@ -1709,7 +1751,7 @@ class EclipseMobileGame {
     if (!tile) return;
     const info = TERRAIN_INFO[tile.terrain] || TERRAIN_INFO.grass;
     document.getElementById("terrain-name").textContent = `${info.name} 防+${info.def}`;
-    document.getElementById("terrain-elev").textContent = `Lv.${tile.elevation}`;
+    document.getElementById("terrain-elev").textContent = `H${tile.elevation}`;
   }
 
   raycastBoard(clientX, clientY) {
@@ -2124,7 +2166,7 @@ class EclipseMobileGame {
 
   openCampModal() {
     this.renderCampModal();
-    document.getElementById("camp-modal").classList.remove("hidden");
+    this.openModal("camp-modal");
   }
 
   renderCampModal() {
@@ -2174,7 +2216,7 @@ class EclipseMobileGame {
           <div class="camp-unit-meta">
             <div class="camp-name-line">
               <span class="camp-unit-name">${progress.name} Lv.${lvl}</span>
-              <span class="tier-pill ${isTier2 ? "t2" : "t1"}">${isTier2 ? "★二轉" : "一轉"}</span>
+              <span class="tier-pill ${isTier2 ? "t2" : "t1"}">${isTier2 ? "二轉覺醒" : "一轉"}</span>
             </div>
             <div class="camp-class-name">${cls.name}${nextCls ? ` → ${nextCls.name}` : "（已達最高階）"}</div>
             <div class="exp-row">
@@ -2189,9 +2231,9 @@ class EclipseMobileGame {
           裝：${wName} / ${aName} / ${accName}
         </div>
         <div class="camp-card-actions">
-          <button class="btn-camp-eq">🛡 更換裝備</button>
+          <button class="btn-camp-eq">更換裝備</button>
           <button class="btn-camp-promote ${isTier2 ? "promoted" : ""}" ${(!nextCls || this.promotionSeals <= 0) ? "disabled" : ""}>
-            ${isTier2 ? "★ 已二轉覺醒" : (this.promotionSeals > 0 ? `✨ 轉職 → ${nextCls.name}` : "需要轉職聖印")}
+            ${isTier2 ? "已二轉覺醒" : (this.promotionSeals > 0 ? `進階 → ${nextCls.name}` : "需要轉職聖印")}
           </button>
         </div>
       `;
@@ -2216,7 +2258,7 @@ class EclipseMobileGame {
     if (unit && unit.team !== "player") return;
 
     const displayName = unit ? unit.name : progressEntry.name;
-    document.getElementById("equip-modal-title").textContent = `⚔ ${displayName} — 點擊即時替換裝備`;
+    document.getElementById("equip-modal-title").textContent = `${displayName} · 裝備替換`;
 
     const list = document.getElementById("equip-list");
     list.innerHTML = "";
@@ -2242,12 +2284,12 @@ class EclipseMobileGame {
             this.selectUnit(unit, !unit.hasMoved);
           }
         }
-        document.getElementById("equip-modal").classList.add("hidden");
+        this.closeModal("equip-modal");
         if (fromCamp) this.renderCampModal();
       };
       list.appendChild(btn);
     }
-    document.getElementById("equip-modal").classList.remove("hidden");
+    this.openModal("equip-modal", fromCamp);
   }
 
   waitUnit() {
@@ -2740,6 +2782,7 @@ class EclipseMobileGame {
       this.dialogueQueue = lines;
       this.dialogueIdx = 0;
       this.dialogueResolve = resolve;
+      document.body.classList.add("dialogue-active");
       document.getElementById("dialogue-overlay").classList.remove("hidden");
       this.showDialogueLine();
     });
@@ -2791,6 +2834,7 @@ class EclipseMobileGame {
     clearInterval(this.typewriterTimer);
     this.isTyping = false;
     document.getElementById("dialogue-overlay").classList.add("hidden");
+    document.body.classList.remove("dialogue-active");
     if (this.dialogueResolve) {
       const r = this.dialogueResolve;
       this.dialogueResolve = null;
@@ -2811,7 +2855,7 @@ class EclipseMobileGame {
     nextBtn.classList.toggle("hidden", !hasNext);
     if (hasNext) {
       const nextMeta = this.stages.find((s) => s.id === this.mapData.next_map_id);
-      nextBtn.textContent = nextMeta ? `▶ 下一戰：${nextMeta.title}` : "▶ 前往下一戰役";
+      nextBtn.textContent = nextMeta ? `下一戰：${nextMeta.title}` : "前往下一戰役";
     }
     if (!sticky) {
       await sleep(1000);
@@ -2821,12 +2865,18 @@ class EclipseMobileGame {
 
   animate() {
     requestAnimationFrame(() => this.animate());
+    this._frameCount = (this._frameCount + 1) | 0;
     const dt = Math.min(0.05, this.clock.getDelta());
     const elapsed = this.clock.elapsedTime;
+    const isModalOpen = document.body.classList.contains("modal-open");
 
     if (this.mode === "TITLE") {
       this.targetCamYaw += dt * 0.14;
-      this.titleFx?.update(dt);
+      if (!isModalOpen) this.titleFx?.update(dt);
+      // Throttle obscured 3D background render behind animated cover so UI taps stay instant at 1080p
+      if (this._frameCount % 4 !== 0) return;
+    } else if (isModalOpen && this._frameCount % 3 !== 0) {
+      return;
     }
 
     this.camPivot.lerp(this.targetCamPivot, Math.min(1, dt * 10.0));
