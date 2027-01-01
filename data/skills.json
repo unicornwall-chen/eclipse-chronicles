@@ -327,5 +327,33 @@
     "aoe_radius": 2,
     "vfx": "starfall",
     "description": "【二轉奧義】朝天際射出聖光箭束化為星雨覆蓋 2 格半徑敵軍。"
+  },
+  "purifying_verdict": {
+    "id": "purifying_verdict",
+    "name": "白化審判陣",
+    "type": "damage",
+    "damage_kind": "magic",
+    "element": "light",
+    "mp_cost": 16,
+    "power": 1.48,
+    "range_min": 1,
+    "range_max": 3,
+    "aoe_radius": 1,
+    "vfx": "radiant_pillar",
+    "description": "審判副官瓦萊里烏斯的秘儀，於十字區域降下刺目白化結晶光柱淨化敵軍。"
+  },
+  "crystal_lance": {
+    "id": "crystal_lance",
+    "name": "結晶貫刺",
+    "type": "damage",
+    "damage_kind": "physical",
+    "element": "light",
+    "mp_cost": 10,
+    "power": 1.38,
+    "range_min": 1,
+    "range_max": 2,
+    "aoe_radius": 0,
+    "vfx": "holy_slash",
+    "description": "以白銀結晶長戟發動 2 格穿透突刺，對前排單位造成沉重打擊。"
   }
 }

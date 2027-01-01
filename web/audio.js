@@ -17,6 +17,7 @@ export const BGM_CATALOG = [
   { id: "bgm_battle_skirmish", name: "邊境微光・初陣鋼琴" },
   { id: "bgm_battle_bridge", name: "曙光橋的黃昏弦鳴" },
   { id: "bgm_boss_kelvin", name: "黑曜導師・蒼穹悲歌" },
+  { id: "bgm_ch02_bleached", name: "白化荒原・結晶詠嘆" },
   { id: "bgm_victory_fanfare", name: "雨後破曉・晨曦詩篇" },
   { id: "bgm_defeat_requiem", name: "白化寂靜・獨奏安魂" }
 ];
@@ -26,6 +27,37 @@ export const BGM_CATALOG = [
  * null = intentional breath / "Ma" (間 — silence letting reverb bloom).
  */
 const CHAMBER_SCORES = {
+  // Chapter 2 Bleached Wastes: sparse high-register crystalline felt piano + glass celesta + F Lydian / D Dorian strings
+  bgm_ch02_bleached: {
+    stepMs: 280,
+    reverbWet: 0.56,
+    percussion: "light",
+    melody: [
+      81, null, 83, null,  86, null, 84, 81,
+      79, null, 76, null,  77, null, 79, null,
+      81, null, 86, null,  88, 86,   83, null,
+      81, 79,   76, null,  74, null, null, null,
+    ],
+    bells: [
+      93, null, null, null, 95, null, null, null,
+      91, null, null, null, 89, null, null, null,
+      93, null, null, null, 98, null, null, null,
+      95, null, null, null, 93, null, null, null,
+    ],
+    arp: [
+      53, 60, 65, 69,  53, 60, 67, 69,
+      55, 62, 67, 71,  55, 62, 69, 71,
+      57, 64, 69, 72,  52, 59, 64, 67,
+      50, 57, 62, 69,  50, 57, 64, null
+    ],
+    chords: {
+      0:  [41, 53, 60, 67], // Fmaj9 (Lydian shimmer)
+      8:  [43, 55, 62, 69], // G6/9
+      16: [45, 57, 64, 71], // Am9
+      24: [38, 50, 57, 64]  // Dm9
+    }
+  },
+
   // Inspired by Merry Christmas Mr. Lawrence & Energy Flow: D Dorian / Pentatonic add9 luminous piano + warm cello strings
   bgm_title_eclipse: {
     stepMs: 420,

@@ -97,5 +97,32 @@
     "element": "dark",
     "bonuses": {"crit": 15, "atk": 6, "mag": 6},
     "description": "刻印雙日交蝕的神秘戒指，大幅提升致命一擊機率。"
+  },
+  "bleached_halberd": {
+    "id": "bleached_halberd",
+    "name": "白銀結晶戟",
+    "slot": "weapon",
+    "rarity": "epic",
+    "element": "light",
+    "bonuses": {"atk": 13, "mag": 8, "crit": 8},
+    "description": "白銀審判團精鍛的結晶長戟，兼顧物理貫穿與光系增幅。"
+  },
+  "inquisitor_mantle": {
+    "id": "inquisitor_mantle",
+    "name": "審判官白袍",
+    "slot": "armor",
+    "rarity": "rare",
+    "element": "light",
+    "bonuses": {"hp": 18, "def": 6, "res": 11},
+    "description": "織入聖銀結晶絲線的儀仗戰袍，對魔法與光暗術式擁有極佳抗性。"
+  },
+  "chronicle_mirror": {
+    "id": "chronicle_mirror",
+    "name": "星盤聖鏡",
+    "slot": "accessory",
+    "rarity": "epic",
+    "element": "neutral",
+    "bonuses": {"mag": 9, "mp": 25, "res": 6},
+    "description": "觀星塔流傳的古代雙日星盤殘片，大幅擴充魔力與星辰感應。"
   }
 }

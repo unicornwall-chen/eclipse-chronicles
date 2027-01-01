@@ -1,0 +1,238 @@
+{
+  "chapter": 2,
+  "title": "第二章：白化荒漠的哭聲",
+  "scenes": {
+    "ch02_bleached_outskirts_opening": [
+      {
+        "speaker": "旁白",
+        "portrait": "",
+        "alignment": "neutral",
+        "text": "聖曆五百二十四年，霜月。越過晨曦要塞北側斷崖，泥土與綠意驟然消失，映入眼簾的是宛如降雪般純白、卻散發刺眼聖光熱浪的「白化荒漠」。"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "這就是凱爾文導師徽章上刻的座標……整個村莊的屋簷、水井與樹木，全都結滿了毫無生氣的蒼白結晶！"
+      },
+      {
+        "speaker": "瑟拉菲娜（晨曦祭司）",
+        "portrait": "priestess_light",
+        "alignment": "light",
+        "text": "這不是聖光祝福——結晶裡沒有生命魔力，反而像把土地裡所有的色彩與記憶都硬生生抽乾了……"
+      },
+      {
+        "speaker": "瓦萊里烏斯（審判副官）",
+        "portrait": "inquisitor_valerius",
+        "alignment": "light",
+        "text": "停步，東境的逃兵與異端者。奉大審判長奧古斯都敕令，此區為「純白淨化隔離帶」。私縱凱爾文、與暗影為伍者——即刻放下武器受審！"
+      },
+      {
+        "speaker": "艾莉絲（星詠魔導士）",
+        "portrait": "arcane_mage",
+        "alignment": "neutral",
+        "text": "小心！這支白銀審判隊全是「光屬性」！諾克斯的暗影招式與繞背「背襲 +30%」正是擊潰他們重甲的關鍵！"
+      }
+    ],
+    "ch02_bleached_outskirts_turn_2": [
+      {
+        "speaker": "艾莉絲（星詠魔導士）",
+        "portrait": "arcane_mage",
+        "alignment": "neutral",
+        "text": "注意腳下發亮的「白化結晶地」！光屬性單位站上去會獲得 +15% 傷害加成，點擊地圖上的結晶格就能查看詳細效果。"
+      },
+      {
+        "speaker": "諾克斯（影刃刺客）",
+        "portrait": "shadow_blade",
+        "alignment": "dark",
+        "text": "白銀鎧甲正面硬得很，但背後全是破綻。看準敵人腳下箭頭方向，繞背一刀送他們去見聖陽！"
+      }
+    ],
+    "ch02_bleached_outskirts_victory": [
+      {
+        "speaker": "瑟拉菲娜（晨曦祭司）",
+        "portrait": "priestess_light",
+        "alignment": "light",
+        "text": "大家看水井旁的白晶……裡面封存著孩子的布偶。觸碰它時，我彷彿聽見了人們失去記憶前的無聲哭喊……"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "原來三年前導師選擇背叛教廷，是因為看見了這幕真相。走吧，穿過北方的結晶礦坑，前往觀星塔外圍遺跡！"
+      }
+    ],
+    "ch02_crystal_quarry_opening": [
+      {
+        "speaker": "旁白",
+        "portrait": "",
+        "alignment": "neutral",
+        "text": "眾人踏入曾開採聖銀礦脈的「白銀結晶礦坑」。高低起伏的蒼白岩壁與雙側棧道之間，白銀審判團早已布下伏兵。"
+      },
+      {
+        "speaker": "加雷斯（龍槍衛士）",
+        "portrait": "dragon_lancer",
+        "alignment": "light",
+        "text": "萊恩隊長！我帶著補給追上你們了！礦坑中央低窪容易挨打，我從側翼棧道突刺破陣！"
+      },
+      {
+        "speaker": "瓦萊里烏斯（審判副官）",
+        "portrait": "inquisitor_valerius",
+        "alignment": "light",
+        "text": "頑固的異端……既然拒絕聖光的寬恕，便在這座結晶深淵中化為純白塵埃吧。全軍封鎖高地！"
+      },
+      {
+        "speaker": "諾克斯（影刃刺客）",
+        "portrait": "shadow_blade",
+        "alignment": "dark",
+        "text": "五人小隊分兩路包夾！高台上的白化淨化術師防禦極低，交給我繞後解決！"
+      }
+    ],
+    "ch02_crystal_quarry_turn_2": [
+      {
+        "speaker": "加雷斯（龍槍衛士）",
+        "portrait": "dragon_lancer",
+        "alignment": "light",
+        "text": "我的龍槍擁有 2 格射程，站在高一階的岩台上就能安全壓制白銀審判騎士！"
+      },
+      {
+        "speaker": "瑟拉菲娜（晨曦祭司）",
+        "portrait": "priestess_light",
+        "alignment": "light",
+        "text": "記得善用右上角「營地」替大家換上第二章新裝備或消耗聖印二轉，戰力會大幅提升！"
+      }
+    ],
+    "ch02_crystal_quarry_victory": [
+      {
+        "speaker": "艾莉絲（星詠魔導士）",
+        "portrait": "arcane_mage",
+        "alignment": "neutral",
+        "text": "衝出礦坑了！前方地平線那座環形高塔，就是觀星塔外圍的古代星盤遺跡——瓦萊里烏斯本人就在那裡！"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "絕不能讓他毀掉古代雙日星圖！全員整裝，準備迎戰審判副官・瓦萊里烏斯！"
+      }
+    ],
+    "ch02_observatory_ruins_opening": [
+      {
+        "speaker": "旁白",
+        "portrait": "",
+        "alignment": "neutral",
+        "text": "白化沙海的盡頭，古老觀星塔在蒼白烈日下靜默矗立。審判副官瓦萊里烏斯手持白銀結晶戟守在古代星盤祭壇前，六位反叛旅人迎來第二章最終決戰。"
+      },
+      {
+        "speaker": "莉亞（聖弓遊俠）",
+        "portrait": "holy_ranger",
+        "alignment": "light",
+        "text": "六人全員就位！瓦萊里烏斯的「白化審判陣」是廣域十字光魔法，記得拉開隊形並搶佔南北遺跡高台！"
+      },
+      {
+        "speaker": "瓦萊里烏斯（審判副官）",
+        "portrait": "inquisitor_valerius",
+        "alignment": "light",
+        "text": "萊恩，你曾是教廷最耀眼的新星，為何要與暗影同流合污？唯有消除陰影與多餘的記憶，奧瑞利亞才能免於災變！"
+      },
+      {
+        "speaker": "瑟拉菲娜（晨曦祭司）",
+        "portrait": "priestess_light",
+        "alignment": "light",
+        "text": "沒有影子、沒有淚水也沒有記憶的世界，只是冰冷的標本箱！我絕不允許教廷再白化這片大地！"
+      },
+      {
+        "speaker": "瓦萊里烏斯（審判副官）",
+        "portrait": "inquisitor_valerius",
+        "alignment": "light",
+        "text": "連聖陽祭司也墮落了嗎……那麼，就由我以「白化審判陣」親手淨化你們的罪孽！"
+      }
+    ],
+    "ch02_observatory_ruins_turn_2": [
+      {
+        "speaker": "艾莉絲（星詠魔導士）",
+        "portrait": "arcane_mage",
+        "alignment": "neutral",
+        "text": "瓦萊里烏斯身旁有聖光祭壇與結晶地掩護，千萬別讓隊友擠成十字陣型吃下他的「白化審判陣」！"
+      },
+      {
+        "speaker": "諾克斯（影刃刺客）",
+        "portrait": "shadow_blade",
+        "alignment": "dark",
+        "text": "他正面魔抗高得離譜，但物理防禦與背後一樣脆弱——掩護我切到他身後，一擊定勝負！"
+      }
+    ],
+    "ch02_observatory_ruins_boss_half": [
+      {
+        "speaker": "瓦萊里烏斯（審判副官）",
+        "portrait": "inquisitor_valerius",
+        "alignment": "light",
+        "text": "唔……不可能！我的白銀聖鎧竟然被暗影與背叛者的聯手斬裂了？！"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "睜開眼看看星盤上的古代銘文吧，瓦萊里烏斯！千年前，聖陽索爾與暗陽諾克圖斯原本就是雙生共存的！"
+      },
+      {
+        "speaker": "瓦萊里烏斯（審判副官）",
+        "portrait": "inquisitor_valerius",
+        "alignment": "light",
+        "text": "一派胡言……那是大審判長明令查禁的偽史！接下我最後的審判吧！"
+      }
+    ],
+    "ch02_observatory_ruins_victory": [
+      {
+        "speaker": "瓦萊里烏斯（審判副官）",
+        "portrait": "inquisitor_valerius",
+        "alignment": "light",
+        "text": "……為何這座古代星盤會與我的白銀結晶戟產生共鳴……大審判長究竟隱瞞了什麼？今日我暫且撤兵，但聖都絕不會放過你們！"
+      },
+      {
+        "speaker": "艾莉絲（星詠魔導士）",
+        "portrait": "arcane_mage",
+        "alignment": "neutral",
+        "text": "星盤銘文解讀完成了！要停止白化荒漠蔓延，必須喚醒沉睡在地下都市「幽幕之都」的暗陽共鳴核！"
+      },
+      {
+        "speaker": "諾克斯（影刃刺客）",
+        "portrait": "shadow_blade",
+        "alignment": "dark",
+        "text": "……幽幕之都嗎？看來我逃離三年的故鄉，終究還是得帶你們回去走一遭了。"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "第二章〈白化荒漠的哭聲〉告一段落！夥伴們，整頓好裝備與二轉戰力，下一站——第三章〈幽幕之都的暗湧〉！"
+      }
+    ],
+    "ch02_camp_bond": [
+      {
+        "speaker": "旁白",
+        "portrait": "",
+        "alignment": "neutral",
+        "text": "夜幕低垂，白化荒漠的蒼白結晶在星光下泛起冷冽微光。六人在廢棄石牆後升起營火，這是他們正式與白銀教廷決裂後的第一夜。"
+      },
+      {
+        "speaker": "瑟拉菲娜（晨曦祭司）",
+        "portrait": "priestess_light",
+        "alignment": "light",
+        "text": "萊恩，從今天起我們就是聖約國的通緝犯了……你會後悔沒有順從瓦萊里烏斯嗎？"
+      },
+      {
+        "speaker": "萊恩（聖殿騎士）",
+        "portrait": "hero_paladin",
+        "alignment": "light",
+        "text": "如果順從教廷的代價是看著無辜的村莊化為白色結晶，那這枚聖殿騎士徽章，不要也罷。"
+      },
+      {
+        "speaker": "諾克斯（影刃刺客）",
+        "portrait": "shadow_blade",
+        "alignment": "dark",
+        "text": "哼，總算像個隊長了。既然你們連教廷都敢反，到了幽幕之都，我的背後就交給你們了。"
+      }
+    ]
+  }
+}

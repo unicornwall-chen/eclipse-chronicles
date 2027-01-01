@@ -1,0 +1,149 @@
+{
+  "id": "ch02_crystal_quarry",
+  "chapter": 2,
+  "size_label": "中型戰場 (14×10) · 5人小隊",
+  "title": "第二章・第二幕：結晶礦坑的伏擊",
+  "weather": "bleached",
+  "victory_condition": "突破審判團伏擊隊（共 5 名）",
+  "defeat_condition": "我方全員陣亡",
+  "next_map_id": "ch02_observatory_ruins",
+  "width": 14,
+  "height": 10,
+  "terrain_legend": {
+    "G": "grass",
+    "F": "forest",
+    "S": "stone",
+    "R": "ruins",
+    "B": "bridge",
+    "W": "water",
+    "L": "light_altar",
+    "D": "dark_rift",
+    "C": "crystal_waste"
+  },
+  "terrain_rows": [
+    "CCRRSSSSSSRRCC",
+    "CCSSCCLLCCSSCC",
+    "CSSSBCCCCBSSCC",
+    "SSSSCCCCCCSSSS",
+    "SSSCCCSSCCCSSS",
+    "SSSCCCSSCCCSSS",
+    "SSSSCCCCCCSSSS",
+    "CSSSBCCCCBSSCC",
+    "CCSSCCRRCCSSCC",
+    "CCCRSSSSSSRCCC"
+  ],
+  "elevation_rows": [
+    [3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+    [2,2,3,3,3,3,4,4,3,3,3,3,2,2],
+    [2,2,2,2,3,2,2,2,2,3,2,2,2,2],
+    [1,2,2,2,2,1,1,1,1,2,2,2,2,1],
+    [1,1,2,2,1,1,1,1,1,1,2,2,1,1],
+    [1,1,2,2,1,1,1,1,1,1,2,2,1,1],
+    [1,2,2,2,2,1,1,1,1,2,2,2,2,1],
+    [2,2,2,2,3,2,2,2,2,3,2,2,2,2],
+    [2,2,3,3,3,3,3,3,3,3,3,3,2,2],
+    [3,3,3,3,3,3,3,3,3,3,3,3,3,3]
+  ],
+  "units": [
+    {
+      "unit_id": "raien",
+      "name": "萊恩",
+      "class_id": "paladin",
+      "team": "player",
+      "level": 4,
+      "x": 2,
+      "y": 4,
+      "equipment": {"weapon": "dawn_blade", "armor": "silver_plate", "accessory": "sun_crest"}
+    },
+    {
+      "unit_id": "seraphina",
+      "name": "瑟拉菲娜",
+      "class_id": "priestess",
+      "team": "player",
+      "level": 4,
+      "x": 1,
+      "y": 5,
+      "equipment": {"weapon": "radiant_staff", "armor": "star_robe", "accessory": "sun_crest"}
+    },
+    {
+      "unit_id": "nox",
+      "name": "諾克斯",
+      "class_id": "shadow_blade",
+      "team": "player",
+      "level": 4,
+      "x": 3,
+      "y": 2,
+      "equipment": {"weapon": "night_daggers", "armor": "shadow_cloak", "accessory": "wing_boots"}
+    },
+    {
+      "unit_id": "eris",
+      "name": "艾莉絲",
+      "class_id": "arcane_mage",
+      "team": "player",
+      "level": 4,
+      "x": 1,
+      "y": 4,
+      "equipment": {"weapon": "astral_codex", "armor": "star_robe", "accessory": "chronicle_mirror"}
+    },
+    {
+      "unit_id": "gareth",
+      "name": "加雷斯",
+      "class_id": "dragon_lancer",
+      "team": "player",
+      "level": 4,
+      "x": 3,
+      "y": 7,
+      "equipment": {"weapon": "bleached_halberd", "armor": "silver_plate", "accessory": "wing_boots"}
+    },
+    {
+      "unit_id": "q_warden_1",
+      "name": "礦坑審判騎士甲",
+      "class_id": "silver_warden",
+      "team": "enemy",
+      "level": 3,
+      "x": 9,
+      "y": 4,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "q_warden_2",
+      "name": "礦坑審判騎士乙",
+      "class_id": "silver_warden",
+      "team": "enemy",
+      "level": 3,
+      "x": 9,
+      "y": 5,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "q_warden_3",
+      "name": "高台審判衛士",
+      "class_id": "silver_warden",
+      "team": "enemy",
+      "level": 4,
+      "x": 10,
+      "y": 2,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "q_cleric_1",
+      "name": "白化淨化術師甲",
+      "class_id": "bleached_cleric",
+      "team": "enemy",
+      "level": 4,
+      "x": 11,
+      "y": 1,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "q_cleric_2",
+      "name": "白化淨化術師乙",
+      "class_id": "bleached_cleric",
+      "team": "enemy",
+      "level": 4,
+      "x": 11,
+      "y": 8,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    }
+  ]
+}

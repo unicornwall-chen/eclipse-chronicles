@@ -1,0 +1,172 @@
+{
+  "id": "ch02_observatory_ruins",
+  "chapter": 2,
+  "size_label": "大型戰場 (16×11) · 6人大隊決戰",
+  "title": "第二章・終幕：觀星塔外圍審判戰",
+  "weather": "bleached",
+  "victory_condition": "擊敗審判副官・瓦萊里烏斯 或全滅白銀審判隊",
+  "defeat_condition": "我方全員陣亡",
+  "next_map_id": "",
+  "width": 16,
+  "height": 11,
+  "terrain_legend": {
+    "G": "grass",
+    "F": "forest",
+    "S": "stone",
+    "R": "ruins",
+    "B": "bridge",
+    "W": "water",
+    "L": "light_altar",
+    "D": "dark_rift",
+    "C": "crystal_waste"
+  },
+  "terrain_rows": [
+    "CCRRCCCCSSCCRRCC",
+    "CCRSSSSSSSSSSRCC",
+    "CSSSCCSSLLSSCCSC",
+    "SSSCCSSCCCCSSCCS",
+    "SSSSBBCCCCCCSSCS",
+    "SSSSBBCCLLCCSSCS",
+    "SSSSBBCCCCCCSSCS",
+    "SSSCCSSCCCCSSCCS",
+    "CSSSCCSSRRSSCCSC",
+    "CCRSSSSSSSSSSRCC",
+    "CCRRCCCCSSCCRRCC"
+  ],
+  "elevation_rows": [
+    [2,2,3,3,2,2,2,2,3,3,2,2,3,3,2,2],
+    [2,2,2,2,2,2,2,2,3,3,3,3,3,3,2,2],
+    [1,2,2,2,2,2,2,2,3,3,3,3,3,3,2,2],
+    [1,1,2,2,2,2,2,2,2,3,3,3,3,3,2,2],
+    [1,1,2,2,2,2,2,2,2,3,3,4,4,3,3,2],
+    [1,1,2,2,2,2,2,2,2,3,4,4,4,4,3,2],
+    [1,1,2,2,2,2,2,2,2,3,3,4,4,3,3,2],
+    [1,1,2,2,2,2,2,2,2,3,3,3,3,3,2,2],
+    [1,2,2,2,2,2,2,2,3,3,3,3,3,3,2,2],
+    [2,2,2,2,2,2,2,2,3,3,3,3,3,3,2,2],
+    [2,2,3,3,2,2,2,2,3,3,2,2,3,3,2,2]
+  ],
+  "units": [
+    {
+      "unit_id": "raien",
+      "name": "萊恩",
+      "class_id": "paladin",
+      "team": "player",
+      "level": 5,
+      "x": 3,
+      "y": 5,
+      "equipment": {"weapon": "dawn_blade", "armor": "silver_plate", "accessory": "sun_crest"}
+    },
+    {
+      "unit_id": "seraphina",
+      "name": "瑟拉菲娜",
+      "class_id": "priestess",
+      "team": "player",
+      "level": 5,
+      "x": 2,
+      "y": 6,
+      "equipment": {"weapon": "radiant_staff", "armor": "inquisitor_mantle", "accessory": "sun_crest"}
+    },
+    {
+      "unit_id": "nox",
+      "name": "諾克斯",
+      "class_id": "shadow_blade",
+      "team": "player",
+      "level": 5,
+      "x": 3,
+      "y": 3,
+      "equipment": {"weapon": "night_daggers", "armor": "shadow_cloak", "accessory": "wing_boots"}
+    },
+    {
+      "unit_id": "eris",
+      "name": "艾莉絲",
+      "class_id": "arcane_mage",
+      "team": "player",
+      "level": 5,
+      "x": 2,
+      "y": 4,
+      "equipment": {"weapon": "astral_codex", "armor": "star_robe", "accessory": "chronicle_mirror"}
+    },
+    {
+      "unit_id": "gareth",
+      "name": "加雷斯",
+      "class_id": "dragon_lancer",
+      "team": "player",
+      "level": 5,
+      "x": 3,
+      "y": 7,
+      "equipment": {"weapon": "bleached_halberd", "armor": "silver_plate", "accessory": "wing_boots"}
+    },
+    {
+      "unit_id": "lyra",
+      "name": "莉亞",
+      "class_id": "holy_ranger",
+      "team": "player",
+      "level": 5,
+      "x": 1,
+      "y": 5,
+      "equipment": {"weapon": "night_daggers", "armor": "shadow_cloak", "accessory": "eclipse_ring"}
+    },
+    {
+      "unit_id": "valerius_boss",
+      "name": "瓦萊里烏斯",
+      "class_id": "inquisitor",
+      "team": "enemy",
+      "is_boss": true,
+      "level": 4,
+      "x": 12,
+      "y": 5,
+      "equipment": {"weapon": "bleached_halberd", "armor": "inquisitor_mantle", "accessory": ""}
+    },
+    {
+      "unit_id": "obs_warden_1",
+      "name": "親衛審判騎士甲",
+      "class_id": "silver_warden",
+      "team": "enemy",
+      "level": 4,
+      "x": 9,
+      "y": 4,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "obs_warden_2",
+      "name": "親衛審判騎士乙",
+      "class_id": "silver_warden",
+      "team": "enemy",
+      "level": 4,
+      "x": 9,
+      "y": 6,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "obs_warden_3",
+      "name": "星盤守衛騎士",
+      "class_id": "silver_warden",
+      "team": "enemy",
+      "level": 4,
+      "x": 10,
+      "y": 2,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "obs_cleric_1",
+      "name": "白化淨化術師甲",
+      "class_id": "bleached_cleric",
+      "team": "enemy",
+      "level": 4,
+      "x": 11,
+      "y": 3,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "obs_cleric_2",
+      "name": "白化淨化術師乙",
+      "class_id": "bleached_cleric",
+      "team": "enemy",
+      "level": 4,
+      "x": 11,
+      "y": 7,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    }
+  ]
+}

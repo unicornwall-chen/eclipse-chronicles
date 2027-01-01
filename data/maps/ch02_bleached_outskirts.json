@@ -1,0 +1,127 @@
+{
+  "id": "ch02_bleached_outskirts",
+  "chapter": 2,
+  "size_label": "中型戰場 (13×9) · 4人小隊",
+  "title": "第二章・第一幕：白化荒原的哭聲",
+  "weather": "bleached",
+  "victory_condition": "擊退白銀審判先鋒隊（共 4 名）",
+  "defeat_condition": "我方全員陣亡",
+  "next_map_id": "ch02_crystal_quarry",
+  "width": 13,
+  "height": 9,
+  "terrain_legend": {
+    "G": "grass",
+    "F": "forest",
+    "S": "stone",
+    "R": "ruins",
+    "B": "bridge",
+    "W": "water",
+    "L": "light_altar",
+    "D": "dark_rift",
+    "C": "crystal_waste"
+  },
+  "terrain_rows": [
+    "CCRRCCCCRRCCC",
+    "CCRSSSSSSSCCC",
+    "CCCSSSCCSSCCC",
+    "SSSSCLCLCSSSS",
+    "SSSSCCSSCCSSS",
+    "CSSSCCSSCCCSS",
+    "CCRSSSCCSSRCC",
+    "CCCRSSSSSRCCC",
+    "CCCCCRRRCCCCC"
+  ],
+  "elevation_rows": [
+    [2,2,3,3,2,2,2,2,3,3,2,2,2],
+    [2,2,2,2,2,2,2,2,2,2,2,2,2],
+    [1,1,2,2,2,2,2,2,2,2,2,1,1],
+    [1,1,1,2,2,2,3,2,2,2,1,1,1],
+    [1,1,1,1,2,2,2,2,2,1,1,1,1],
+    [1,1,1,1,2,2,2,2,2,1,1,1,1],
+    [1,1,2,2,2,2,2,2,2,2,2,1,1],
+    [2,2,2,2,2,2,2,2,2,2,2,2,2],
+    [2,2,2,3,3,2,2,2,3,3,2,2,2]
+  ],
+  "units": [
+    {
+      "unit_id": "raien",
+      "name": "萊恩",
+      "class_id": "paladin",
+      "team": "player",
+      "level": 4,
+      "x": 2,
+      "y": 4,
+      "equipment": {"weapon": "dawn_blade", "armor": "silver_plate", "accessory": "sun_crest"}
+    },
+    {
+      "unit_id": "seraphina",
+      "name": "瑟拉菲娜",
+      "class_id": "priestess",
+      "team": "player",
+      "level": 4,
+      "x": 1,
+      "y": 5,
+      "equipment": {"weapon": "radiant_staff", "armor": "star_robe", "accessory": "sun_crest"}
+    },
+    {
+      "unit_id": "nox",
+      "name": "諾克斯",
+      "class_id": "shadow_blade",
+      "team": "player",
+      "level": 4,
+      "x": 2,
+      "y": 2,
+      "equipment": {"weapon": "night_daggers", "armor": "shadow_cloak", "accessory": "wing_boots"}
+    },
+    {
+      "unit_id": "eris",
+      "name": "艾莉絲",
+      "class_id": "arcane_mage",
+      "team": "player",
+      "level": 4,
+      "x": 1,
+      "y": 3,
+      "equipment": {"weapon": "astral_codex", "armor": "star_robe", "accessory": "eclipse_ring"}
+    },
+    {
+      "unit_id": "warden_1",
+      "name": "白銀審判騎士甲",
+      "class_id": "silver_warden",
+      "team": "enemy",
+      "level": 3,
+      "x": 8,
+      "y": 4,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "warden_2",
+      "name": "白銀審判騎士乙",
+      "class_id": "silver_warden",
+      "team": "enemy",
+      "level": 3,
+      "x": 8,
+      "y": 5,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "cleric_1",
+      "name": "白化淨化術師甲",
+      "class_id": "bleached_cleric",
+      "team": "enemy",
+      "level": 3,
+      "x": 10,
+      "y": 2,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    },
+    {
+      "unit_id": "cleric_2",
+      "name": "白化淨化術師乙",
+      "class_id": "bleached_cleric",
+      "team": "enemy",
+      "level": 3,
+      "x": 10,
+      "y": 6,
+      "equipment": {"weapon": "", "armor": "", "accessory": ""}
+    }
+  ]
+}

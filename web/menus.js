@@ -93,6 +93,18 @@ export const GALLERY_ITEMS = [
     desc: "萊恩昔日的劍術恩師，身負三年前淨化令的悲劇真相",
     src: "./assets/portraits/dark_knight.png?v=hd2d3",
     pixel: true
+  },
+  {
+    title: "第二章〈白化荒漠〉環境美術設定集",
+    desc: "白銀結晶荒原、廢棄白化村落、結晶礦坑與觀星塔外圍遺跡概念情緒板",
+    src: "./docs/concept_art/ch02_bleached_wastes_moodboard.jpg",
+    pixel: false
+  },
+  {
+    title: "瓦萊里烏斯（白銀審判官・第二章 Boss）",
+    desc: "大審判長奧古斯都直屬的異端審判副官，手持白銀結晶戟執行純白淨化",
+    src: "./assets/portraits/inquisitor_valerius.png",
+    pixel: false
   }
 ];
 

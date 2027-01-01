@@ -6,7 +6,7 @@
   "weather": "eclipse",
   "victory_condition": "擊破要塞高地的黑曜將領・凱爾文 或全滅敵軍",
   "defeat_condition": "我方全員陣亡",
-  "next_map_id": "",
+  "next_map_id": "ch02_bleached_outskirts",
   "width": 18,
   "height": 12,
   "terrain_legend": {

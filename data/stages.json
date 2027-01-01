@@ -20,6 +20,27 @@
       "size_label": "大型 (18×12)",
       "party_label": "6 人大隊（+加雷斯、莉亞加入）",
       "description": "雙橋與五層要塞高地的大規模攻防戰，考驗分路包抄與遠近協同。"
+    },
+    {
+      "id": "ch02_bleached_outskirts",
+      "title": "第二章・第一幕：白化荒原的哭聲",
+      "size_label": "中型 (13×9)",
+      "party_label": "4 人小隊（對陣白銀審判團）",
+      "description": "踏入白銀結晶荒原與被白化的村落，迎戰光屬性審判騎士——善用諾克斯暗影背襲破陣！"
+    },
+    {
+      "id": "ch02_crystal_quarry",
+      "title": "第二章・第二幕：結晶礦坑的伏擊",
+      "size_label": "中型 (14×10)",
+      "party_label": "5 人小隊（+加雷斯會合）",
+      "description": "高低差劇烈的白銀結晶礦坑與雙側迂迴棧道，從南北高階包夾高台淨化術師。"
+    },
+    {
+      "id": "ch02_observatory_ruins",
+      "title": "第二章・終幕：觀星塔外圍審判戰",
+      "size_label": "大型 (16×11)",
+      "party_label": "6 人大隊（Boss：審判副官瓦萊里烏斯）",
+      "description": "白化沙海遺跡與古代星盤祭壇決戰，擊破白銀審判副官、揭開雙日共存古銘文！"
     }
   ]
 }

@@ -18,12 +18,13 @@ const TERRAIN_INFO = {
   bridge: { name: "曙光石橋", icon: "ico-bridge", special: true, move_cost: 1, def: 0, evade: 0, passable: true, tex: "./assets/textures/tile_bridge.png?v=px4", desc: "跨越激流河道的咽喉要道，由重裝騎士守住橋頭可有效阻截敵軍。" },
   water: { name: "激流河道", icon: "ico-wave", special: true, move_cost: 99, def: 0, evade: 0, passable: false, tex: "./assets/textures/tile_water.png?v=px4", desc: "湍急深水無法步行通行，但遠程弓箭與星辰魔法可越河攻擊對岸！" },
   light_altar: { name: "聖光祭壇", icon: "ico-sun", special: true, move_cost: 1, def: 2, evade: 5, passable: true, light_boost: 0.2, tex: "./assets/textures/tile_light_altar.png?v=px4", desc: "聖陽索爾祝福之地：光屬性攻擊與技能傷害 +20%，並提供防禦 +2。" },
-  dark_rift: { name: "蝕影裂隙", icon: "ico-moon", special: true, move_cost: 2, def: 1, evade: 5, passable: true, dark_boost: 0.2, tex: "./assets/textures/tile_dark_rift.png?v=px4", desc: "暗陽諾克圖斯魔力湧動之處：暗屬性技能傷害 +20%，防禦 +1。" }
+  dark_rift: { name: "蝕影裂隙", icon: "ico-moon", special: true, move_cost: 2, def: 1, evade: 5, passable: true, dark_boost: 0.2, tex: "./assets/textures/tile_dark_rift.png?v=px4", desc: "暗陽諾克圖斯魔力湧動之處：暗屬性技能傷害 +20%，防禦 +1。" },
+  crystal_waste: { name: "白化結晶地", icon: "ico-star", special: true, move_cost: 2, def: 1, evade: 0, passable: true, light_boost: 0.15, tex: "./assets/textures/tile_crystal_waste.png?v=px4", desc: "過度聖光結晶化的蒼白荒原：光屬性攻擊與技能傷害 +15%、防禦 +1，移動消耗 2。" }
 };
 
 const PARTY_INVENTORY = [
-  "dawn_blade", "obsidian_greatsword", "radiant_staff", "night_daggers", "astral_codex",
-  "wing_boots", "sun_crest", "eclipse_ring", "silver_plate", "shadow_cloak", "star_robe"
+  "dawn_blade", "obsidian_greatsword", "bleached_halberd", "radiant_staff", "night_daggers", "astral_codex",
+  "wing_boots", "sun_crest", "eclipse_ring", "chronicle_mirror", "silver_plate", "inquisitor_mantle", "shadow_cloak", "star_robe"
 ];
 
 const PARTY_ROSTER_DEFAULTS = [
@@ -141,20 +142,24 @@ class EclipseMobileGame {
   }
 
   async init() {
-    const [stagesJson, classes, skills, equipment, dialogueData] = await Promise.all([
+    const [stagesJson, classes, skills, equipment, ch01Dialogue, ch02Dialogue] = await Promise.all([
       fetch("./data/stages.json").then((r) => r.json()),
       fetch("./data/classes.json").then((r) => r.json()),
       fetch("./data/skills.json").then((r) => r.json()),
       fetch("./data/equipment.json").then((r) => r.json()),
-      fetch("./data/dialogue/ch01_scenes.json").then((r) => r.json())
+      fetch("./data/dialogue/ch01_scenes.json").then((r) => r.json()),
+      fetch("./data/dialogue/ch02_scenes.json").then((r) => r.json()).catch(() => ({ scenes: {} }))
     ]);
     this.stages = stagesJson.stages || [];
     this.classes = classes;
     this.skills = skills;
     this.equipment = equipment;
-    this.dialogueData = dialogueData;
+    this.dialogueData = {
+      ...ch01Dialogue,
+      scenes: { ...(ch01Dialogue.scenes || {}), ...(ch02Dialogue.scenes || {}) }
+    };
 
-    // Preload all 3 small stage JSONs in parallel so switching chapters is instant & resilient
+    // Preload all stage JSONs in parallel so switching chapters is instant & resilient
     await Promise.all(
       this.stages.map(async (st) => {
         try {
@@ -166,9 +171,11 @@ class EclipseMobileGame {
       })
     );
 
-    // Preload narrator half-body bust for instant opening dialogue
-    const narratorPreload = new Image();
-    narratorPreload.src = "./assets/portraits/narrator_chronicle.jpg";
+    // Preload narrator & Ch02 boss half-body busts for instant zero-flicker dialogue
+    ["./assets/portraits/narrator_chronicle.jpg", "./assets/portraits/inquisitor_valerius.png"].forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
 
     this.titleFx = new TitleCoverFX(document.getElementById("title-fx-canvas"));
     this.setupThree();
@@ -373,6 +380,15 @@ class EclipseMobileGame {
       this.sunLight.intensity = 1.7;
       this.rimLight.color.setHex(0x78c2ff);
       this.rimLight.intensity = 0.55;
+    } else if (weather === "bleached") {
+      // Chapter 2 Bleached Wastes: blinding pale alabaster-ivory sunlight + cold crystalline atmosphere
+      this.scene.fog = new THREE.FogExp2(0xdcd4c0, 0.011);
+      this.ambientLight.color.setHex(0xe8e0d0);
+      this.ambientLight.intensity = 1.24;
+      this.sunLight.color.setHex(0xfff7dc);
+      this.sunLight.intensity = 1.82;
+      this.rimLight.color.setHex(0xa8c8ff);
+      this.rimLight.intensity = 0.65;
     } else if (weather === "eclipse") {
       this.scene.fog = new THREE.FogExp2(0x1b102d, 0.016);
       this.ambientLight.color.setHex(0x7b6aa0);
@@ -403,6 +419,12 @@ class EclipseMobileGame {
       grad.addColorStop(0.45, "#8ec5d6");
       grad.addColorStop(0.75, "#f7e5b4");
       grad.addColorStop(1.0, "#608866");
+    } else if (weather === "bleached") {
+      grad.addColorStop(0.0, "#3d4a6e");
+      grad.addColorStop(0.36, "#9c9bb0");
+      grad.addColorStop(0.68, "#ebe2cb");
+      grad.addColorStop(0.88, "#fff8e4");
+      grad.addColorStop(1.0, "#c8bea8");
     } else if (weather === "eclipse") {
       grad.addColorStop(0.0, "#0b0618");
       grad.addColorStop(0.45, "#23123d");
@@ -418,12 +440,12 @@ class EclipseMobileGame {
     sctx.fillStyle = grad;
     sctx.fillRect(0, 0, 1024, 512);
 
-    // Subtle stars on dusk & eclipse skies
+    // Subtle stars on dusk, eclipse & high bleached skies
     if (weather !== "day") {
-      sctx.fillStyle = "rgba(255, 248, 220, 0.78)";
+      sctx.fillStyle = weather === "bleached" ? "rgba(255, 252, 238, 0.55)" : "rgba(255, 248, 220, 0.78)";
       for (let i = 0; i < 140; i++) {
         const sx = (i * 137) % 1024;
-        const sy = (i * 67) % 240;
+        const sy = (i * 67) % 210;
         const r = (i % 3 === 0) ? 2.1 : 1.3;
         sctx.beginPath();
         sctx.arc(sx, sy, r, 0, Math.PI * 2);
@@ -439,7 +461,7 @@ class EclipseMobileGame {
     skyDome.position.set(cx, 0, cz);
     this.backdropGroup.add(skyDome);
 
-    // 3. Dramatic 3D Solar Eclipse Halo for Fortress Stage (and Sun Orb for Day/Dusk)
+    // 3. Dramatic 3D Solar Eclipse Halo / Bleached White Sun / Dusk Sun
     if (weather === "eclipse") {
       const eclipseGrp = new THREE.Group();
       eclipseGrp.position.set(cx + 12, 19, cz - 26);
@@ -458,6 +480,20 @@ class EclipseMobileGame {
       eclipseGrp.add(outerGlow, corona, darkSun);
       eclipseGrp.lookAt(cx, 2, cz);
       this.backdropGroup.add(eclipseGrp);
+    } else if (weather === "bleached") {
+      const bleachedSun = new THREE.Group();
+      bleachedSun.position.set(cx + 14, 18, cz - 26);
+      const core = new THREE.Mesh(
+        new THREE.CircleGeometry(3.1, 36),
+        new THREE.MeshBasicMaterial({ color: 0xfffdf2, side: THREE.DoubleSide, fog: false })
+      );
+      const halo = new THREE.Mesh(
+        new THREE.RingGeometry(3.1, 5.8, 36),
+        new THREE.MeshBasicMaterial({ color: 0xffe8a6, side: THREE.DoubleSide, transparent: true, opacity: 0.42, fog: false })
+      );
+      bleachedSun.add(halo, core);
+      bleachedSun.lookAt(cx, 2, cz);
+      this.backdropGroup.add(bleachedSun);
     } else if (weather === "dusk") {
       const duskSun = new THREE.Mesh(
         new THREE.CircleGeometry(3.2, 32),
@@ -478,6 +514,10 @@ class EclipseMobileGame {
       vGrad.addColorStop(0.0, "#46755e");
       vGrad.addColorStop(0.55, "#315948");
       vGrad.addColorStop(1.0, "#1c3832");
+    } else if (weather === "bleached") {
+      vGrad.addColorStop(0.0, "#cfc5b2");
+      vGrad.addColorStop(0.55, "#a69e90");
+      vGrad.addColorStop(1.0, "#706b66");
     } else if (weather === "eclipse") {
       vGrad.addColorStop(0.0, "#231438");
       vGrad.addColorStop(0.55, "#150b24");
@@ -490,7 +530,7 @@ class EclipseMobileGame {
     vctx.fillStyle = vGrad;
     vctx.fillRect(0, 0, 512, 512);
     // Subtle concentric mist/water contour rings
-    vctx.strokeStyle = weather === "day" ? "rgba(180,230,205,0.08)" : "rgba(210,180,255,0.07)";
+    vctx.strokeStyle = weather === "bleached" ? "rgba(255,248,224,0.14)" : weather === "day" ? "rgba(180,230,205,0.08)" : "rgba(210,180,255,0.07)";
     vctx.lineWidth = 3;
     for (let r = 46; r <= 240; r += 34) {
       vctx.beginPath();
@@ -509,8 +549,8 @@ class EclipseMobileGame {
     this.backdropGroup.add(basePlane);
 
     // Distant sculpted low-poly mountain silhouettes & misty foothills around the island
-    const mtnColorFar = weather === "day" ? 0x3b6358 : weather === "eclipse" ? 0x1c1130 : 0x2a2444;
-    const mtnColorNear = weather === "day" ? 0x2d5044 : weather === "eclipse" ? 0x281742 : 0x37284f;
+    const mtnColorFar = weather === "day" ? 0x3b6358 : weather === "bleached" ? 0xb4ab9b : weather === "eclipse" ? 0x1c1130 : 0x2a2444;
+    const mtnColorNear = weather === "day" ? 0x2d5044 : weather === "bleached" ? 0x9c9284 : weather === "eclipse" ? 0x281742 : 0x37284f;
     const mtnMatFar = new THREE.MeshStandardMaterial({ color: mtnColorFar, roughness: 0.96, flatShading: true });
     const mtnMatNear = new THREE.MeshStandardMaterial({ color: mtnColorNear, roughness: 0.94, flatShading: true });
     const ringRadius = Math.max(this.mapData.width, this.mapData.height) * 0.72 + 12;
@@ -525,7 +565,7 @@ class EclipseMobileGame {
       this.backdropGroup.add(peak);
     }
 
-    // 5. Soft Luminous Bokeh Atmospheric Fireflies / Eclipse Embers
+    // 5. Soft Luminous Bokeh Atmospheric Fireflies / Crystalline Dust Motes
     const moteCanvas = document.createElement("canvas");
     moteCanvas.width = 32;
     moteCanvas.height = 32;
@@ -544,11 +584,14 @@ class EclipseMobileGame {
     const cGold = new THREE.Color(0xffe694);
     const cViolet = new THREE.Color(0xd07cff);
     const cMint = new THREE.Color(0xd8ffd2);
+    const cIvory = new THREE.Color(0xfffdf0);
     for (let i = 0; i < pCount; i++) {
       positions[i * 3] = cx + (Math.random() - 0.5) * (this.mapData.width + 8);
       positions[i * 3 + 1] = 0.5 + Math.random() * 5.2;
       positions[i * 3 + 2] = cz + (Math.random() - 0.5) * (this.mapData.height + 8);
-      const col = weather === "day" ? (i % 2 ? cGold : cMint) : (i % 2 ? cGold : cViolet);
+      const col = weather === "bleached" ? (i % 2 ? cIvory : cGold)
+                : weather === "day" ? (i % 2 ? cGold : cMint)
+                : (i % 2 ? cGold : cViolet);
       colors[i * 3] = col.r;
       colors[i * 3 + 1] = col.g;
       colors[i * 3 + 2] = col.b;
@@ -577,10 +620,16 @@ class EclipseMobileGame {
     const { width, height, terrain_legend, terrain_rows, elevation_rows } = this.mapData;
     const matCache = new Map();
     const isFortress = this.mapData.weather === "eclipse";
-    const cliffTex = this.loadPixelTex(isFortress ? "./assets/textures/tile_fortress_wall.png?v=px4" : "./assets/textures/tile_cliff.png?v=px4");
+    const isBleached = this.mapData.weather === "bleached";
+    const cliffUrl = isBleached
+      ? "./assets/textures/tile_bleached_cliff.png?v=px4"
+      : isFortress
+      ? "./assets/textures/tile_fortress_wall.png?v=px4"
+      : "./assets/textures/tile_cliff.png?v=px4";
+    const cliffTex = this.loadPixelTex(cliffUrl);
     const cliffMat = new THREE.MeshStandardMaterial({ map: cliffTex, roughness: 0.92 });
     const trimMat = new THREE.MeshStandardMaterial({
-      color: isFortress ? 0x5c5374 : 0x597351,
+      color: isBleached ? 0xd8cdb8 : isFortress ? 0x5c5374 : 0x597351,
       roughness: 0.88
     });
 
@@ -591,14 +640,15 @@ class EclipseMobileGame {
       const isWater = tType === "water";
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: isWater ? 0.16 : 0.84,
-        metalness: isWater ? 0.25 : 0.04,
+        roughness: isWater ? 0.16 : tType === "crystal_waste" ? 0.42 : 0.84,
+        metalness: isWater ? 0.25 : tType === "crystal_waste" ? 0.18 : 0.04,
         transparent: isWater,
         opacity: isWater ? 0.86 : 1.0,
         emissive: tType === "light_altar" ? new THREE.Color(0x8c6818) :
+                  tType === "crystal_waste" ? new THREE.Color(0x4a3d20) :
                   tType === "dark_rift" ? new THREE.Color(0x5c1488) :
                   isWater ? new THREE.Color(0x0f3b5c) : new THREE.Color(0x000000),
-        emissiveIntensity: 0.95
+        emissiveIntensity: tType === "crystal_waste" ? 0.45 : 0.95
       });
       matCache.set(tType, mat);
       return mat;
@@ -814,6 +864,32 @@ class EclipseMobileGame {
       const light = new THREE.PointLight(0xb83cff, 2.4, 5.4);
       light.position.set(pos.x, pos.y + 0.9, pos.z);
       this.worldGroup.add(light);
+    } else if (terrain === "crystal_waste" && seed % 3 === 0) {
+      // Sculpted 3D Translucent Alabaster-Gold Crystal Outcrop Cluster (Chapter 2 Bleached Wastes)
+      const ox = (seed % 2 === 0 ? 0.30 : -0.30), oz = -0.30;
+      const cGrp = new THREE.Group();
+      cGrp.position.set(pos.x + ox, pos.y, pos.z + oz);
+      const cryMat = new THREE.MeshStandardMaterial({
+        color: 0xfff8e2,
+        emissive: 0xd9b864,
+        emissiveIntensity: 0.55,
+        roughness: 0.2,
+        metalness: 0.25,
+        flatShading: true
+      });
+      const mainSpire = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.54, 5), cryMat);
+      mainSpire.position.y = 0.26;
+      mainSpire.rotation.z = (seed % 2 === 0 ? 0.14 : -0.14);
+      mainSpire.castShadow = true;
+      const sideSpire = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.34, 5), cryMat);
+      sideSpire.position.set(0.09, 0.16, 0.05);
+      sideSpire.rotation.z = -0.32;
+      const miniSpire = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 5), cryMat);
+      miniSpire.position.set(-0.08, 0.11, -0.04);
+      miniSpire.rotation.z = 0.36;
+      cGrp.add(mainSpire, sideSpire, miniSpire);
+      this.worldGroup.add(cGrp);
+      addContactShadow(pos.x + ox, pos.y, pos.z + oz, 0.20);
     } else if (terrain === "grass" && seed % 5 === 0) {
       // Subtle 3D Wildflower & Grass Tuft Micro-Detail
       const tuft = new THREE.Group();
@@ -890,7 +966,9 @@ class EclipseMobileGame {
       hitbox.position.set(0, 0.58, 0);
       group.add(hitbox);
 
-      const ringColor = uCfg.team === "player" ? (cls.tier >= 2 ? 0xffe46b : 0x45b8ff) : (uCfg.is_boss ? 0xff2f6d : 0xd045c4);
+      const ringColor = uCfg.team === "player"
+        ? (cls.tier >= 2 ? 0xffe46b : 0x45b8ff)
+        : (uCfg.is_boss ? (cls.element === "light" ? 0xfff0a8 : 0xff2f6d) : (cls.element === "light" ? 0xf5d482 : 0xd045c4));
       const ring = new THREE.Mesh(
         new THREE.CylinderGeometry(0.37, 0.37, 0.03, 18),
         new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.78 })
@@ -932,6 +1010,7 @@ class EclipseMobileGame {
         classNameZh: cls.name,
         element: cls.element,
         spriteKey: cls.sprite,
+        portraitKey: cls.portrait || cls.sprite,
         baseStats: { ...cls.base_stats, move: cls.move, jump: cls.jump, attack_range: cls.attack_range },
         skills: [...cls.skills],
         equipment,
@@ -1388,7 +1467,10 @@ class EclipseMobileGame {
     const bgmMap = {
       ch00_border_skirmish: "bgm_battle_skirmish",
       ch01_dawn_bridge: "bgm_battle_bridge",
-      ch01_fortress_siege: "bgm_boss_kelvin"
+      ch01_fortress_siege: "bgm_boss_kelvin",
+      ch02_bleached_outskirts: "bgm_ch02_bleached",
+      ch02_crystal_quarry: "bgm_ch02_bleached",
+      ch02_observatory_ruins: "bgm_ch02_bleached"
     };
     this.audio.playBgm(bgmMap[this.currentStageId] || "bgm_battle_bridge");
     this.updateHeader();
@@ -1756,7 +1838,8 @@ class EclipseMobileGame {
     document.getElementById("btn-camp-story").onclick = async () => {
       this.audio.unlock();
       this.audio.playSfx("ui_confirm");
-      const lines = this.dialogueData?.scenes?.ch01_camp_intermission || [];
+      const key = String(this.currentStageId || "").startsWith("ch02_") ? "ch02_camp_bond" : "ch01_camp_intermission";
+      const lines = this.dialogueData?.scenes?.[key] || this.dialogueData?.scenes?.ch01_camp_intermission || [];
       if (lines.length > 0) await this.playDialogue(lines);
     };
     document.getElementById("btn-mute").onclick = () => this.toggleMuteSynced();
@@ -1988,7 +2071,10 @@ class EclipseMobileGame {
     const bgmMap = {
       ch00_border_skirmish: "bgm_battle_skirmish",
       ch01_dawn_bridge: "bgm_battle_bridge",
-      ch01_fortress_siege: "bgm_boss_kelvin"
+      ch01_fortress_siege: "bgm_boss_kelvin",
+      ch02_bleached_outskirts: "bgm_ch02_bleached",
+      ch02_crystal_quarry: "bgm_ch02_bleached",
+      ch02_observatory_ruins: "bgm_ch02_bleached"
     };
     this.audio.playBgm(bgmMap[stageId] || "bgm_battle_bridge");
 
@@ -2331,7 +2417,7 @@ class EclipseMobileGame {
     const elemSvg = document.getElementById("unit-elem-ico");
     if (elemUse) elemUse.setAttribute("href", `#${elemMap[unit.element] || "ico-star"}`);
     if (elemSvg) elemSvg.setAttribute("class", `ico elem-ico ${unit.element || "neutral"}`);
-    document.getElementById("unit-portrait").src = `./assets/portraits/${unit.spriteKey}.png?v=hd2d3`;
+    document.getElementById("unit-portrait").src = `./assets/portraits/${unit.portraitKey || unit.spriteKey}.png?v=hd2d3`;
     document.getElementById("unit-name").textContent = `${unit.name} Lv.${unit.level}`;
     document.getElementById("unit-class").textContent = unit.tier >= 2 ? `★${unit.classNameZh}` : unit.classNameZh;
     document.getElementById("hp-bar-fill").style.width = `${Math.round((unit.hp / maxHp) * 100)}%`;
@@ -3345,10 +3431,12 @@ class EclipseMobileGame {
     const stageEl = document.getElementById("dialogue-stage");
     const bustWrap = document.getElementById("dialogue-bust-wrap");
     const pImg = document.getElementById("dialogue-portrait");
+    const isPainterlyBust = line.portrait === "inquisitor_valerius";
     if (line.portrait) {
       pImg.src = `./assets/portraits/${line.portrait}.png?v=hd2d3`;
-      pImg.classList.add("pixel-bust");
-      stageEl.className = `dialogue-stage ${line.alignment === "dark" ? "align-right" : "align-left"}`;
+      pImg.classList.toggle("pixel-bust", !isPainterlyBust);
+      const isRightSide = line.alignment === "dark" || line.portrait === "inquisitor_valerius";
+      stageEl.className = `dialogue-stage ${isRightSide ? "align-right" : "align-left"}`;
     } else {
       // Narrator (旁白) always gets the Astral Chronicler half-body bust!
       pImg.src = "./assets/portraits/narrator_chronicle.jpg";
